@@ -23,7 +23,7 @@ Il te faut :
 5. Un compte **Welcome to the Jungle**, connecté dans Chrome, avec ton CV et tes préférences de
    recherche remplis. C'est la principale source d'offres.
 
-## Installation : 3 étapes
+## Installation : 4 étapes
 
 **1. Télécharge le projet.** Ouvre un terminal (sur Windows : *PowerShell*) et tape :
 ```
@@ -32,7 +32,11 @@ git clone https://github.com/EdgarPrimeo/Master-HR.git
 
 **2. Ouvre le dossier `Master-HR` dans Claude Desktop** (onglet *Code* → choisir un dossier).
 
-**3. Écris « C'est parti » dans Claude.**
+**3. Active Claude in Chrome (une seule fois).** Dans la fenêtre Claude, tape `/chrome` et
+choisis **« Enabled by default »**. Sans ça, Claude ne peut ni lire tes offres WTTJ ni remplir
+les formulaires.
+
+**4. Écris « C'est parti » dans Claude.**
 Le site Master-HR s'ouvre dans ton navigateur (http://localhost:8765). **Tout se passe là-bas.**
 Laisse simplement la fenêtre Claude ouverte en arrière-plan : c'est elle qui travaille.
 
@@ -94,7 +98,8 @@ Tu peux aussi parler à Claude directement dans la fenêtre : « Trouve-moi 2 of
 |---|---|
 | Le site affiche « Claude n'écoute pas » | Dans Claude Desktop, ouvre le projet et écris « C'est parti ». Garde la fenêtre ouverte. |
 | Le site ne s'ouvre pas | Va sur http://localhost:8765. Sinon, dis à Claude « Ouvre le site ». |
-| Claude dit que Chrome n'est pas connecté | Clique sur l'icône Claude dans Chrome, connecte-toi avec le même compte, laisse Chrome ouvert. |
+| « Chrome n'est pas connecté » | Tape `/chrome` dans Claude et choisis « Enabled by default » (à faire une fois). Vérifie aussi que l'icône Claude est connectée dans Chrome, avec le même compte. Puis *Réessayer* sur le site. |
+| Un bouton du site répond « Action inconnue » | Le site tourne avec une ancienne version (après une mise à jour). Ferme la session Claude et rouvre-la : le site redémarre tout seul. |
 | « Ce site n'est pas autorisé » dans Chrome | L'extension demande ton accord par site : clique sur *Autoriser*. |
 | Le formulaire ne se remplit pas | Certains sites bloquent le remplissage : Claude te donne alors les réponses à copier-coller (dossier *Lettre & réponses*). |
 | Le CV ne s'ajoute pas au formulaire | Certains sites (Workday, Google…) l'interdisent : ajoute-le à la main. |

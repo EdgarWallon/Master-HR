@@ -27,8 +27,9 @@ l'ouvre dans le navigateur. Ensuite, **à ton premier message**, avant toute aut
 2. Si `profil.md` existe : lis `profil.md`, `criteres.md`, `style_LM.md`, `infos.md`,
    `suivi/suivi.csv`. Signale les candidatures `envoyee` dont `relance_le` est passée.
 3. Vérifie **Claude in Chrome** (chargement des outils + `tabs_context_mcp`, voir §3.5 étape 0).
-   S'il ne répond pas, dis-le tout de suite : « Connecte l'extension Claude dans Chrome, sinon
-   je ne pourrai pas remplir les formulaires à ta place. »
+   S'il ne répond pas (ou si ses outils n'existent pas dans la session), dis-le tout de suite :
+   « Tape /chrome et choisis “Enabled by default”, sinon je ne pourrai pas remplir les
+   formulaires à ta place. Vérifie aussi que l'extension Claude est connectée dans Chrome. »
 4. Réponds en une ou deux phrases : « Le site est ouvert sur http://localhost:8765, tout se
    passe là-bas. Je reste à l'écoute : laisse cette fenêtre ouverte. » (Si le profil n'existe
    pas : « Commence par déposer ton CV et tes lettres sur la page Démarrage. »)
@@ -214,7 +215,10 @@ pré-rempli le formulaire.
    que Chrome est indisponible sans avoir fait ces deux appels.
    Si l'extension ne répond vraiment pas : **ne pas** continuer en mode dégradé. Écrire le dossier
    (étape 3) si c'est déjà fait, laisser le statut `a_preparer`, et
-   `erreur <id> "Chrome n'est pas connecté : ouvre Chrome, clique sur l'icône Claude et connecte-toi, puis clique sur Réessayer."`
+   `erreur <id> "Claude in Chrome n'est pas activé dans cette session : tape /chrome dans Claude (choisis « Enabled by default » pour ne plus avoir à le faire), vérifie que l'extension est connectée dans Chrome, puis clique sur Réessayer."`
+   Cause la plus fréquente : les outils Chrome sont **absents** de la session (aucun outil
+   `mcp__claude-in-chrome__*`, même différé) parce que l'intégration n'a pas été activée avec
+   `/chrome`. Si la personne te le demande dans le chat, explique-lui ce réglage.
    Le site affiche alors un bouton *Réessayer* qui relance la tâche.
 1. `progres` « Je vérifie que l'offre est toujours ouverte » : **dans un nouvel onglet Chrome**
    (`tabs_create_mcp`), ouvrir l'annonce. Offre fermée →

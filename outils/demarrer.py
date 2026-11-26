@@ -22,12 +22,34 @@ PORT = 8765
 URL = f"http://localhost:{PORT}"
 
 
-def site_actif() -> bool:
+def etat_site() -> dict | None:
     try:
         with urllib.request.urlopen(f"{URL}/api/etat", timeout=1.5) as r:
-            return r.status == 200
+            return json.loads(r.read().decode("utf-8"))
     except Exception:
-        return False
+        return None
+
+
+def site_actif() -> bool:
+    return etat_site() is not None
+
+
+def code_modifie_depuis(debut: float) -> bool:
+    """Vrai si un script Python a changé depuis le démarrage du serveur (ex. après un git pull)."""
+    return any(p.stat().st_mtime > debut for p in (commun.ROOT / "outils").glob("*.py"))
+
+
+def arreter_serveur() -> None:
+    try:
+        req = urllib.request.Request(f"{URL}/api/arreter", data=b"{}", method="POST",
+                                     headers={"Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=3).read()
+    except Exception:
+        pass
+    for _ in range(25):
+        if not site_actif():
+            return
+        time.sleep(0.2)
 
 
 def lancer_serveur() -> None:
@@ -58,18 +80,31 @@ def activer_hook_git() -> None:
 
 def main() -> None:
     activer_hook_git()
-    deja = site_actif()
+    etat = etat_site()
+    relance, perime = False, False
+    if etat and code_modifie_depuis(etat.get("demarre", 0)):
+        arreter_serveur()  # serveur lancé avant une mise à jour : on le relance avec le nouveau code
+        if site_actif():
+            perime = True  # très ancien serveur, sans /api/arreter
+        else:
+            etat, relance = None, True
+    deja = etat is not None
     if not deja:
         lancer_serveur()
         for _ in range(30):
             time.sleep(0.2)
             if site_actif():
                 break
-        if site_actif():
+        if site_actif() and not relance:
             webbrowser.open(URL)
-    contexte = (
+    alerte = (
+        "ATTENTION : le serveur du site a été lancé avant une mise à jour du code et n'a pas pu "
+        "être arrêté automatiquement. Arrête le processus qui écoute sur le port 8765 (c'est "
+        "`python outils/serveur.py` de ce projet), puis relance `python outils/demarrer.py`. "
+    ) if perime else ""
+    contexte = alerte + (
         f"Master-HR : le site local tourne sur {URL} "
-        f"({'déjà ouvert' if deja else 'ouvert dans le navigateur de la personne'}). "
+        f"({'déjà ouvert' if deja else 'relancé avec le nouveau code' if relance else 'ouvert dans le navigateur de la personne'}). "
         "À ton tout premier message de cette session, AVANT de répondre : lance "
         "`python outils/attendre.py` EN ARRIÈRE-PLAN (run_in_background), pour recevoir les "
         "demandes faites depuis le site. Quand il se termine, traite la tâche qu'il affiche "

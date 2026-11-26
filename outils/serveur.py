@@ -21,6 +21,7 @@ import re
 import shutil
 import sys
 import threading
+import time
 import urllib.parse
 import webbrowser
 from http import HTTPStatus
@@ -38,6 +39,7 @@ REPONSES = SETUP / "reponses.json"
 FICHIERS_PERSO = ["profil.md", "criteres.md", "style_LM.md", "infos.md"]
 TAILLE_MAX_JSON = 2_000_000
 TAILLE_MAX_FICHIER = 15_000_000
+DEMARRE = time.time()  # le hook compare à la date des scripts pour relancer un serveur périmé
 EXTENSIONS = {".pdf", ".docx", ".doc", ".odt", ".txt", ".md", ".rtf"}
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -138,6 +140,7 @@ class Handler(BaseHTTPRequestHandler):
             en_cours = next((t for t in taches if t["statut"] == "en_cours"), None)
             return self._json({
                 "etape": etape(),
+                "demarre": DEMARRE,
                 "claude": {**commun.etat_ecoute(), "tache": en_cours,
                            "file": sum(t["statut"] == "en_attente" for t in taches)},
                 "config_faite": all((ROOT / f).is_file() for f in FICHIERS_PERSO),
@@ -311,6 +314,12 @@ class Handler(BaseHTTPRequestHandler):
                     shutil.copy2(f, archives / f"{f.stem}_{horodatage}.json")
             ecrire_json(REPONSES, {"reponses": {}, "terminee": False, "refaire": True, "maj": commun.maintenant()})
             return self._json({"ok": True, "tache": commun.creer_tache("refaire_entretien")})
+
+        if chemin == "/api/arreter":
+            # utilisé par outils/demarrer.py quand le code a changé (git pull) : il relance ensuite
+            self._json({"ok": True})
+            threading.Thread(target=self.server.shutdown, daemon=True).start()
+            return None
 
         if chemin == "/api/statut":
             r = commun.changer_statut(str(data.get("id", "")), str(data.get("statut", "")))

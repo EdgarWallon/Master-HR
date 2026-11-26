@@ -101,7 +101,7 @@ function rendreRecherche() {
     zone.innerHTML = `<div class="attente" style="padding:24px 0 4px"><div class="roue"></div><strong>Claude cherche…</strong>
       <ul class="journal">${(t.progression || []).slice(-5).map(l => `<li>${echapper(l.msg)}</li>`).join("") || "<li>Il démarre.</li>"}</ul></div>`;
   } else if (!etat?.claude?.ecoute && !t) {
-    zone.innerHTML = `<p class="bandeau" style="margin:14px 0 0">Claude n'est pas à l'écoute. Dans Claude Desktop, ouvre ce projet et écris <strong>« C'est parti »</strong>, puis laisse la fenêtre ouverte.${enAttente ? " Ta demande est gardée en file d'attente." : ""}</p>`;
+    zone.innerHTML = `<p class="bandeau" style="margin:14px 0 0">Claude n'est pas à l'écoute. Dans Claude Desktop, ouvre ce projet et écris <strong>« C'est parti »</strong>, puis laisse la fenêtre ouverte. Pense aussi à activer Chrome avec <code>/chrome</code>.${enAttente ? " Ta demande est gardée en file d'attente." : ""}</p>`;
   } else {
     zone.innerHTML = "";
   }
