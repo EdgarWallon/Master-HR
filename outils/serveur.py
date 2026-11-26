@@ -1,8 +1,12 @@
 """
-Site local de Master-HR : entretien de configuration + tableau de bord des candidatures.
+Site local de Master-HR : accueil (dépôt du CV et des lettres), entretien, offres en cartes,
+suivi des candidatures.
 
     python outils/serveur.py              # http://localhost:8765, ouvre le navigateur
     python outils/serveur.py --port 9000 --no-browser
+
+Le site ne fait pas le travail lui-même : il dépose des demandes (etat/taches.json) que Claude,
+à l'écoute dans Claude Code (outils/attendre.py), traite puis met à jour.
 
 Aucune dépendance (bibliothèque standard). Le serveur n'écoute que sur 127.0.0.1 :
 rien n'est accessible depuis le réseau, et aucune donnée ne sort de la machine.
@@ -13,6 +17,7 @@ import argparse
 import datetime as dt
 import json
 import mimetypes
+import re
 import shutil
 import sys
 import threading
@@ -27,53 +32,63 @@ import commun  # noqa: E402
 
 ROOT = commun.ROOT
 SITE = ROOT / "site"
-SETUP = ROOT / "setup"
+SETUP = commun.SETUP
 QUESTIONS = SETUP / "questions.json"
 REPONSES = SETUP / "reponses.json"
 FICHIERS_PERSO = ["profil.md", "criteres.md", "style_LM.md", "infos.md"]
-TAILLE_MAX = 2_000_000  # octets acceptés dans un POST
-VERROU = threading.Lock()  # une seule écriture de fichier à la fois
+TAILLE_MAX_JSON = 2_000_000
+TAILLE_MAX_FICHIER = 15_000_000
+EXTENSIONS = {".pdf", ".docx", ".doc", ".odt", ".txt", ".md", ".rtf"}
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-
-def lire_json(p: Path, defaut):
-    try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return defaut
-
-
-def ecrire_json(p: Path, data) -> None:
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    tmp.replace(p)
+lire_json, ecrire_json = commun.lire_json, commun.ecrire_json
 
 
 def lire_texte(p: Path) -> str | None:
     return p.read_text(encoding="utf-8") if p.is_file() else None
 
 
+def nom_propre(nom: str) -> str:
+    nom = Path(nom.replace("\\", "/")).name
+    nom = re.sub(r"[^\w .,()'&+-]", "_", nom).strip(" .")
+    return nom[:120] or "fichier"
+
+
+def etape() -> str:
+    dossier = commun.fichiers_dossier()
+    rep = lire_json(REPONSES, {})
+    taches = commun.lire_taches()
+    actives = {t["type"] for t in taches if t["statut"] in ("en_attente", "en_cours")}
+    if all((ROOT / f).is_file() for f in FICHIERS_PERSO) and not rep.get("refaire"):
+        return "pret"
+    if actives & {"generer_profil"}:
+        return "generation"
+    if actives & {"analyser_profil", "refaire_entretien"}:
+        return "analyse"
+    if QUESTIONS.is_file() and not rep.get("refaire"):
+        return "generation_attente" if rep.get("terminee") else "entretien"
+    if not dossier["cv"]:
+        return "depot"
+    return "depot_fini"
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "MasterHR"
 
-    # --- utilitaires ---------------------------------------------------------------
-    def log_message(self, fmt, *args):  # journal discret
-        if "/api/" in (self.path or "") and self.command == "POST":
-            sys.stderr.write("%s %s\n" % (self.command, self.path))
+    def log_message(self, fmt, *args):
+        pass
 
+    # --- utilitaires ------------------------------------------------------------------
     def _hote_ok(self) -> bool:
-        """Protège contre le DNS rebinding et les requêtes d'autres sites."""
+        """Protège contre le DNS rebinding et les requêtes envoyées par d'autres sites."""
         port = self.server.server_address[1]
         autorises = {f"localhost:{port}", f"127.0.0.1:{port}"}
         if self.headers.get("Host", "") not in autorises:
             return False
         origine = self.headers.get("Origin")
-        if origine and urllib.parse.urlparse(origine).netloc not in autorises:
-            return False
-        return True
+        return not origine or urllib.parse.urlparse(origine).netloc in autorises
 
     def _json(self, data, code=200):
         corps = json.dumps(data, ensure_ascii=False).encode("utf-8")
@@ -99,19 +114,19 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         if telecharger:
-            self.send_header("Content-Disposition", f'attachment; filename*=UTF-8\'\'{urllib.parse.quote(p.name)}')
+            self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{urllib.parse.quote(p.name)}")
         self.end_headers()
         self.wfile.write(corps)
 
     def _corps(self):
         n = int(self.headers.get("Content-Length") or 0)
-        if n > TAILLE_MAX:
+        if n > TAILLE_MAX_JSON:
             raise ValueError("Requête trop grosse")
         if "application/json" not in (self.headers.get("Content-Type") or ""):
             raise ValueError("Content-Type application/json attendu")
         return json.loads(self.rfile.read(n) or b"{}")
 
-    # --- GET ----------------------------------------------------------------------
+    # --- GET ----------------------------------------------------------------------------
     def do_GET(self):
         if not self._hote_ok():
             return self._erreur(HTTPStatus.FORBIDDEN, "Hôte non autorisé")
@@ -119,22 +134,39 @@ class Handler(BaseHTTPRequestHandler):
         chemin, qs = url.path, urllib.parse.parse_qs(url.query)
 
         if chemin == "/api/etat":
-            rep = lire_json(REPONSES, {})
+            taches = commun.lire_taches()
+            en_cours = next((t for t in taches if t["statut"] == "en_cours"), None)
             return self._json({
+                "etape": etape(),
+                "claude": {**commun.etat_ecoute(), "tache": en_cours,
+                           "file": sum(t["statut"] == "en_attente" for t in taches)},
                 "config_faite": all((ROOT / f).is_file() for f in FICHIERS_PERSO),
-                "fichiers": {f: (ROOT / f).is_file() for f in FICHIERS_PERSO},
-                "questions_pretes": QUESTIONS.is_file(),
-                "entretien_termine": bool(rep.get("terminee")),
+                "entretien_termine": bool(lire_json(REPONSES, {}).get("terminee")),
                 "nb_candidatures": len(commun.lire_suivi()),
             })
+        if chemin == "/api/dossier":
+            return self._json(commun.fichiers_dossier())
+        if chemin == "/api/taches":
+            return self._json(commun.lire_taches()[-40:])
         if chemin == "/api/entretien":
-            return self._json({
-                "questions": lire_json(QUESTIONS, None),
-                "reponses": lire_json(REPONSES, {"reponses": {}, "terminee": False}),
-            })
+            return self._json({"questions": lire_json(QUESTIONS, None),
+                               "reponses": lire_json(REPONSES, {"reponses": {}, "terminee": False})})
         if chemin == "/api/suivi":
             return self._json({"colonnes": commun.COLONNES, "statuts": commun.STATUTS,
                                "lignes": commun.lire_suivi(), "aujourdhui": commun.aujourdhui()})
+        if chemin == "/api/cartes":
+            suivi = {r["id"]: r for r in commun.lire_suivi()}
+            cartes = commun.lire_cartes()
+            taches = commun.lire_taches()
+            sortie = []
+            for cid, c in cartes.items():
+                ligne = suivi.get(cid)
+                if not ligne:
+                    continue
+                prep = [t for t in taches if t["type"] == "preparer_candidature" and t["params"].get("id") == cid]
+                sortie.append({**c, "statut": ligne["statut"], "dossier": ligne["dossier"],
+                               "notes": ligne["notes"], "preparation": prep[-1] if prep else None})
+            return self._json(sortie)
         if chemin == "/api/candidature":
             d = commun.dossier_candidature((qs.get("dossier") or [""])[0])
             if not d:
@@ -159,7 +191,6 @@ class Handler(BaseHTTPRequestHandler):
                 return self._erreur(404, "Introuvable")
             return self._fichier(p, telecharger=p.suffix.lower() == ".docx")
 
-        # fichiers statiques du site
         if chemin in ("/", ""):
             chemin = "/index.html"
         p = (SITE / chemin.lstrip("/")).resolve()
@@ -167,51 +198,116 @@ class Handler(BaseHTTPRequestHandler):
             return self._erreur(404, "Page introuvable")
         return self._fichier(p)
 
-    # --- POST ---------------------------------------------------------------------
+    # --- POST ---------------------------------------------------------------------------
     def do_POST(self):
         if not self._hote_ok():
             return self._erreur(HTTPStatus.FORBIDDEN, "Hôte non autorisé")
+        url = urllib.parse.urlparse(self.path)
+        chemin, qs = url.path, urllib.parse.parse_qs(url.query)
         try:
+            if chemin == "/api/upload":
+                return self._upload(qs)
             data = self._corps()
-        except (ValueError, json.JSONDecodeError) as e:
+            return self._post(chemin, data)
+        except (ValueError, KeyError, json.JSONDecodeError, TimeoutError) as e:
             return self._erreur(400, str(e))
-        chemin = urllib.parse.urlparse(self.path).path
 
-        with VERROU:
-            if chemin == "/api/reponses":
+    def _upload(self, qs):
+        type_ = (qs.get("type") or [""])[0]
+        if type_ not in ("cv", "lettres"):
+            raise ValueError("type = cv ou lettres")
+        nom = nom_propre((qs.get("nom") or [""])[0])
+        if Path(nom).suffix.lower() not in EXTENSIONS:
+            raise ValueError("Formats acceptés : PDF, Word, ODT, TXT, MD, RTF")
+        n = int(self.headers.get("Content-Length") or 0)
+        if not 0 < n <= TAILLE_MAX_FICHIER:
+            raise ValueError("Fichier vide ou trop gros (15 Mo max)")
+        dest = commun.DOSSIER / type_
+        dest.mkdir(parents=True, exist_ok=True)
+        cible = dest / nom
+        i = 2
+        while cible.exists():
+            cible = dest / f"{Path(nom).stem} ({i}){Path(nom).suffix}"
+            i += 1
+        reste, morceaux = n, []
+        while reste > 0:
+            bloc = self.rfile.read(min(reste, 1 << 16))
+            if not bloc:
+                break
+            morceaux.append(bloc)
+            reste -= len(bloc)
+        cible.write_bytes(b"".join(morceaux))
+        return self._json({"ok": True, "nom": cible.name, "dossier": commun.fichiers_dossier()})
+
+    def _post(self, chemin, data):
+        if chemin == "/api/dossier/supprimer":
+            type_, nom = data.get("type"), nom_propre(str(data.get("nom", "")))
+            if type_ not in ("cv", "lettres"):
+                raise ValueError("type inconnu")
+            p = commun.DOSSIER / type_ / nom
+            if p.is_file():
+                p.unlink()
+            return self._json({"ok": True, "dossier": commun.fichiers_dossier()})
+
+        if chemin == "/api/dossier/linkedin":
+            url = str(data.get("url", "")).strip()
+            if url and not re.match(r"^https://([a-z]{2,3}\.)?(www\.)?linkedin\.com/in/[^\s]+$", url):
+                raise ValueError("Colle l'adresse de ton profil, du type https://www.linkedin.com/in/ton-nom/")
+            ecrire_json(commun.DOSSIER / "linkedin.json", {"url": url, "notes": str(data.get("notes", ""))[:5000]})
+            return self._json({"ok": True, "dossier": commun.fichiers_dossier()})
+
+        if chemin == "/api/tache":
+            type_ = str(data.get("type", ""))
+            params = data.get("params") or {}
+            if type_ == "chercher_offres":
+                params = {"nombre": max(1, min(int(params.get("nombre", 3)), 10)),
+                          "consigne": str(params.get("consigne", ""))[:500]}
+            elif type_ in ("analyser_profil", "generer_profil", "refaire_entretien"):
+                params = {}
+            else:
+                raise ValueError("Cette tâche ne se lance pas directement")
+            return self._json({"ok": True, "tache": commun.creer_tache(type_, params)})
+
+        if chemin == "/api/carte/postuler":
+            cid = str(data.get("id", ""))
+            if cid not in commun.lire_cartes():
+                raise KeyError("Offre inconnue")
+            commun.changer_statut(cid, "a_preparer")
+            return self._json({"ok": True, "tache": commun.creer_tache("preparer_candidature", {"id": cid})})
+
+        if chemin == "/api/carte/passer":
+            cid = str(data.get("id", ""))
+            raison = str(data.get("raison", "")).strip()[:300]
+            commun.changer_statut(cid, "ecartee", raison=f"Passée par toi{' : ' + raison if raison else ''}")
+            return self._json({"ok": True})
+
+        if chemin == "/api/reponses":
+            if not isinstance(data.get("reponses"), dict):
+                raise ValueError("Champ 'reponses' attendu")
+            with commun.verrou("reponses"):
                 rep = lire_json(REPONSES, {"reponses": {}, "terminee": False})
-                if not isinstance(data.get("reponses"), dict):
-                    return self._erreur(400, "Champ 'reponses' attendu")
                 rep.setdefault("reponses", {}).update(data["reponses"])
                 if "terminee" in data:
                     rep["terminee"] = bool(data["terminee"])
-                rep["maj"] = dt.datetime.now().isoformat(timespec="seconds")
+                rep["maj"] = commun.maintenant()
                 ecrire_json(REPONSES, rep)
-                return self._json({"ok": True, "maj": rep["maj"]})
+            if data.get("terminee"):
+                commun.creer_tache("generer_profil")
+            return self._json({"ok": True, "maj": rep["maj"]})
 
-            if chemin == "/api/entretien/rouvrir":
-                rep = lire_json(REPONSES, {"reponses": {}})
-                rep["terminee"] = False
-                ecrire_json(REPONSES, rep)
-                return self._json({"ok": True})
+        if chemin == "/api/entretien/refaire":
+            horodatage = dt.datetime.now().strftime("%Y-%m-%d_%H%M%S")
+            archives = SETUP / "archives"
+            archives.mkdir(parents=True, exist_ok=True)
+            for f in (QUESTIONS, REPONSES):
+                if f.is_file():
+                    shutil.copy2(f, archives / f"{f.stem}_{horodatage}.json")
+            ecrire_json(REPONSES, {"reponses": {}, "terminee": False, "refaire": True, "maj": commun.maintenant()})
+            return self._json({"ok": True, "tache": commun.creer_tache("refaire_entretien")})
 
-            if chemin == "/api/entretien/refaire":
-                horodatage = dt.datetime.now().strftime("%Y-%m-%d_%H%M%S")
-                archives = SETUP / "archives"
-                archives.mkdir(parents=True, exist_ok=True)
-                for f in (QUESTIONS, REPONSES):
-                    if f.is_file():
-                        shutil.copy2(f, archives / f"{f.stem}_{horodatage}.json")
-                ecrire_json(REPONSES, {"reponses": {}, "terminee": False, "refaire": True,
-                                       "maj": dt.datetime.now().isoformat(timespec="seconds")})
-                return self._json({"ok": True, "archive": horodatage})
-
-            if chemin == "/api/statut":
-                try:
-                    r = commun.changer_statut(str(data.get("id", "")), str(data.get("statut", "")))
-                except (KeyError, ValueError) as e:
-                    return self._erreur(400, str(e))
-                return self._json({"ok": True, "ligne": r})
+        if chemin == "/api/statut":
+            r = commun.changer_statut(str(data.get("id", "")), str(data.get("statut", "")))
+            return self._json({"ok": True, "ligne": r})
 
         return self._erreur(404, "Action inconnue")
 
@@ -224,14 +320,13 @@ def main():
     try:
         srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     except OSError:
-        print(f"Le port {args.port} est déjà utilisé : le site tourne peut-être déjà sur "
+        print(f"Le port {args.port} est déjà utilisé : le site tourne sûrement déjà sur "
               f"http://localhost:{args.port} (sinon : --port 8766).")
         sys.exit(1)
     url = f"http://localhost:{args.port}"
-    page = "/entretien.html" if (QUESTIONS.is_file() and not (ROOT / "profil.md").is_file()) else "/"
-    print(f"Master-HR tourne sur {url}  (Ctrl+C pour arrêter)")
+    print(f"Master-HR tourne sur {url}  (Ctrl+C pour arrêter)", flush=True)
     if not args.no_browser:
-        threading.Timer(0.6, lambda: webbrowser.open(url + page)).start()
+        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

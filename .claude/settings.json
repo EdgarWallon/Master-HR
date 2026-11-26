@@ -1,0 +1,22 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && (python outils/demarrer.py || python3 outils/demarrer.py || py outils/demarrer.py)",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(git add -f:*)",
+      "Bash(git commit --no-verify:*)"
+    ]
+  }
+}

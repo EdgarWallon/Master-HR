@@ -4,6 +4,7 @@ Petit utilitaire en ligne de commande pour suivi/suivi.csv.
     python outils/suivi.py ajouter --entreprise Fluxo --poste "Ops Manager" --url https://... \
                                    --statut shortlist --score 7.5 --raison "..."
     python outils/suivi.py statut <id> envoyee     # remplit date_envoi + relance_le (+10 j)
+    python outils/suivi.py dossier <id> 2026-03-12_Fluxo
     python outils/suivi.py relances                # relances dues aujourd'hui ou en retard
     python outils/suivi.py liste [--statut envoyee]
 """
@@ -30,6 +31,10 @@ def main() -> None:
     s.add_argument("id")
     s.add_argument("statut", choices=commun.STATUTS)
 
+    d = sub.add_parser("dossier")
+    d.add_argument("id")
+    d.add_argument("nom")
+
     sub.add_parser("relances")
     l = sub.add_parser("liste")
     l.add_argument("--statut", default="")
@@ -42,6 +47,15 @@ def main() -> None:
         r = commun.changer_statut(args.id, args.statut)
         print(f"{r['entreprise']} — {r['poste']} → {r['statut']}"
               + (f" (relance le {r['relance_le']})" if r["relance_le"] else ""))
+    elif args.cmd == "dossier":
+        with commun.verrou("suivi"):
+            lignes = commun.lire_suivi()
+            ligne = next((r for r in lignes if r["id"] == args.id), None)
+            if not ligne:
+                sys.exit(f"Aucune ligne avec l'id {args.id!r}")
+            ligne["dossier"] = args.nom
+            commun.ecrire_suivi(lignes)
+        print(f"{ligne['entreprise']} → dossier {args.nom}")
     elif args.cmd == "relances":
         today = commun.aujourdhui()
         dues = [r for r in commun.lire_suivi()

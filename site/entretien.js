@@ -96,8 +96,8 @@ function rendre() {
     app.innerHTML = `<h1>Entretien de configuration</h1>
       <div class="carte vide">
         <p>Les questions ne sont pas encore prêtes.</p>
-        <p>Dépose ton CV et tes lettres dans <code>mon_dossier/</code>, puis dis à Claude : <strong>« Lance la configuration »</strong>.<br>
-        Il préparera des questions faites pour toi, puis tu pourras recharger cette page.</p>
+        <p>Commence par déposer ton CV et tes lettres sur la page <a href="index.html">Démarrage</a>.<br>
+        Claude préparera ensuite des questions faites pour toi.</p>
       </div>`;
     return;
   }
@@ -106,7 +106,7 @@ function rendre() {
   let html = `<h1>${echapper(questions.titre || "Entretien de configuration")}</h1>
     <p class="sous-titre">${echapper(questions.intro || "")}</p>`;
   if (termine) {
-    html += `<div class="bandeau ok"><strong>Merci, c'est noté.</strong> Retourne dans Claude et dis-lui « c'est bon » : il va lire tes réponses.
+    html += `<div class="bandeau ok"><strong>Merci, c'est noté.</strong> Claude lit tes réponses et crée ton profil (suis-le sur la page <a href="index.html">Démarrage</a>).
       Tu peux encore modifier une réponse ci-dessous, elle sera enregistrée.</div>`;
   }
   html += `<div class="progression" aria-hidden="true"><div></div></div>`;
@@ -152,18 +152,12 @@ app.addEventListener("click", async e => {
     const vides = toutesLesQuestions().filter(q => valeurVide(reponses[q.id])).length;
     if (vides && !confirm(`Il reste ${vides} question(s) sans réponse. Terminer quand même ? (Tu pourras compléter plus tard.)`)) return;
     await sauver({ terminee: true });
-    etat.terminee = true;
-    rendre();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    location.href = "index.html";
   }
   if (e.target.id === "refaire") {
     if (!confirm("Refaire l'entretien ? Tes réponses actuelles seront archivées dans setup/archives/, puis Claude te posera de nouvelles questions.")) return;
     await api("/api/entretien/refaire", {});
-    reponses = {};
-    etat = { terminee: false };
-    app.innerHTML = `<h1>Entretien archivé</h1><div class="carte vide"><p>Tes anciennes réponses sont archivées.</p>
-      <p>Dis à Claude : <strong>« Refais l'entretien »</strong>. Il préparera de nouvelles questions selon ce qui a changé.</p>
-      <p><button type="button" onclick="location.reload()">Recharger</button></p></div>`;
+    location.href = "index.html";
   }
 });
 

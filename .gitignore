@@ -26,6 +26,9 @@ candidatures/*
 offres/*
 !offres/.gitkeep
 
+# File de tâches site ↔ Claude, journal du serveur
+etat/
+
 # Documents (CV, lettres générées…) — aucun n'est nécessaire au fonctionnement
 *.pdf
 *.docx

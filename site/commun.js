@@ -100,6 +100,53 @@ export function toast(msg) {
 }
 
 export const LIBELLES_STATUT = {
-  shortlist: "Shortlist", pret: "Prêt", envoyee: "Envoyée", entretien: "Entretien",
-  offre: "Offre", refus: "Refus", sans_reponse: "Sans réponse", ecartee: "Écartée",
+  proposee: "À découvrir", a_preparer: "En préparation", pret: "Prêt à envoyer", envoyee: "Envoyée",
+  entretien: "Entretien", offre: "Offre", refus: "Refus", sans_reponse: "Sans réponse",
+  shortlist: "Shortlist", ecartee: "Écartée",
 };
+
+// ---------- barre du haut + état de Claude (partagés par toutes les pages) ----------
+const PAGES = [
+  ["index.html", "demarrage", "Démarrage"],
+  ["entretien.html", "entretien", "Entretien"],
+  ["offres.html", "offres", "Offres"],
+  ["suivi.html", "suivi", "Suivi"],
+];
+const abonnes = [];
+export let etatCourant = null;
+
+export function surEtat(fn) {
+  abonnes.push(fn);
+  if (etatCourant) fn(etatCourant);
+}
+
+function pastilleClaude(e) {
+  const c = e.claude || {};
+  if (c.tache) {
+    const der = c.tache.progression?.at(-1)?.msg;
+    return `<span class="claude travaille" title="${echapper(c.tache.titre)}"><i></i>Claude travaille : ${echapper(der || c.tache.titre)}${c.file ? ` <small>(+${c.file} en attente)</small>` : ""}</span>`;
+  }
+  if (c.ecoute) return `<span class="claude ok"><i></i>Claude est prêt</span>`;
+  return `<span class="claude absent" title="Dans Claude Desktop, ouvre ce projet et écris « C'est parti ». Laisse la fenêtre ouverte."><i></i>Claude n'écoute pas — écris « C'est parti » dans Claude</span>`;
+}
+
+export function monterBarre() {
+  const barre = document.getElementById("barre");
+  if (!barre) return;
+  const actif = barre.dataset.actif;
+  barre.innerHTML = `<a class="logo" href="index.html">Master-HR</a>
+    <nav>${PAGES.map(([href, id, lib]) => `<a href="${href}" class="${id === actif ? "actif" : ""}">${lib}</a>`).join("")}</nav>
+    <span id="etat-claude"></span>`;
+  const tick = async () => {
+    try {
+      etatCourant = await api("/api/etat");
+      document.getElementById("etat-claude").innerHTML = pastilleClaude(etatCourant);
+      abonnes.forEach(fn => fn(etatCourant));
+    } catch {
+      document.getElementById("etat-claude").innerHTML = `<span class="claude absent"><i></i>Site arrêté — relance-le depuis Claude</span>`;
+    }
+  };
+  tick();
+  setInterval(tick, 2500);
+}
+monterBarre();

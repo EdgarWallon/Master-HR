@@ -28,7 +28,7 @@ AUTORISES = {"mon_dossier/LISEZMOI.md", "setup/.gitkeep", "suivi/.gitkeep",
              "candidatures/.gitkeep", "offres/.gitkeep"}
 INTERDITS = [
     "mon_dossier/*", "profil.md", "criteres.md", "style_LM.md", "infos.md", "sources.local.json",
-    "setup/*", "suivi/*", "candidatures/*", "offres/*", ".claude/settings.local.json",
+    "setup/*", "suivi/*", "candidatures/*", "offres/*", "etat/*", ".claude/settings.local.json",
     "*.pdf", "*.docx", "*.doc", "*.odt",
 ]
 EMAILS_OK = re.compile(r"@(example\.(com|org|fr)|exemple\.(com|fr)|anthropic\.com|users\.noreply\.github\.com)$", re.I)

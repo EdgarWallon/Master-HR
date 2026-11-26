@@ -1,7 +1,7 @@
 import { api, echapper, markdown, toast, LIBELLES_STATUT } from "./commun.js";
 
 const ENVOYEES = ["envoyee", "entretien", "offre", "refus", "sans_reponse"];
-const FILTRES = ["tous", "shortlist", "pret", "envoyee", "entretien", "offre", "refus", "sans_reponse", "ecartee"];
+const FILTRES = ["tous", "proposee", "a_preparer", "pret", "envoyee", "entretien", "offre", "refus", "sans_reponse", "shortlist", "ecartee"];
 
 let lignes = [];
 let statuts = [];
@@ -36,14 +36,14 @@ function compteurs() {
     envoyees: lignes.filter(l => ENVOYEES.includes(l.statut)).length,
     attente: lignes.filter(l => l.statut === "envoyee").length,
     relances: lignes.filter(l => relanceDue(l, semaine)).length,
-    pretes: lignes.filter(l => l.statut === "pret" || l.statut === "shortlist").length,
+    pretes: lignes.filter(l => l.statut === "pret").length,
     entretiens: lignes.filter(l => l.statut === "entretien" || l.statut === "offre").length,
   };
   $("compteurs").innerHTML = [
     ["Envoyées", n.envoyees, ""],
     ["En attente de réponse", n.attente, ""],
     ["Relances à faire cette semaine", n.relances, n.relances ? "alerte" : ""],
-    ["Prêtes / shortlist", n.pretes, ""],
+    ["Prêtes à envoyer", n.pretes, ""],
     ["Entretiens & offres", n.entretiens, ""],
   ].map(([lib, val, cls]) => `<div class="compteur ${cls}"><div class="val">${val}</div><div class="lib">${lib}</div></div>`).join("");
 }
@@ -67,7 +67,7 @@ function tableau() {
     return (x > y ? 1 : x < y ? -1 : 0) * tri.sens;
   });
   if (!lignes.length) {
-    $("lignes").innerHTML = `<tr><td colspan="8" class="vide" style="white-space:normal">Aucune candidature pour l'instant.<br>Dis à Claude : <strong>« Trouve-moi 3 offres »</strong>.</td></tr>`;
+    $("lignes").innerHTML = `<tr><td colspan="8" class="vide" style="white-space:normal">Aucune candidature pour l'instant.<br>Va sur la page <a href="offres.html">Offres</a> pour lancer une recherche.</td></tr>`;
     return;
   }
   if (!vues.length) {
@@ -95,9 +95,7 @@ async function charger() {
   toutRendre();
   const e = await api("/api/etat");
   if (!e.config_faite) {
-    $("config").innerHTML = `<div class="carte"><strong>Configuration pas encore terminée.</strong>
-      ${e.questions_pretes ? `L'<a href="entretien.html">entretien</a> t'attend${e.entretien_termine ? " (terminé : dis à Claude « c'est bon »)" : ""}.`
-        : `Dépose ton CV et tes lettres dans <code>mon_dossier/</code>, puis dis à Claude <strong>« Lance la configuration »</strong>.`}</div>`;
+    $("config").innerHTML = `<div class="carte"><strong>Ton profil n'est pas encore prêt.</strong> Commence par la page <a href="index.html">Démarrage</a>.</div>`;
   }
 }
 
