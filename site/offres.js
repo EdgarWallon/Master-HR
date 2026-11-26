@@ -62,10 +62,11 @@ function rendreListes() {
   $("bloc-pretes").hidden = !pretes.length;
   $("liste-prep").innerHTML = prep.map(c => {
     const t = c.preparation;
-    const msg = t?.progression?.at(-1)?.msg || (t?.statut === "en_attente" ? "En attente : Claude finit la tâche précédente" : "Démarrage…");
+    const msg = t?.progression?.at(-1)?.msg || (t?.statut === "en_attente" ? "En attente : Claude va s’y mettre dès qu’il est libre" : "Démarrage…");
     const err = t?.statut === "erreur";
     return `<div class="prep">${err ? "⚠️" : '<div class="roue"></div>'}<div class="txt"><strong>${echapper(c.entreprise)} — ${echapper(c.poste)}</strong>
-      <div>${echapper(err ? "Problème : " + msg : msg)}</div></div></div>`;
+      <div${err ? ' style="color:var(--alerte)"' : ""}>${echapper(err ? "Problème : " + msg : msg)}</div></div>
+      ${err ? `<button type="button" class="primaire" data-reessayer="${echapper(c.id)}">↻ Réessayer</button>` : ""}</div>`;
   }).join("");
   $("liste-pretes").innerHTML = pretes.map(c => {
     const res = c.preparation?.resultat || {};
@@ -75,6 +76,7 @@ function rendreListes() {
       <div style="display:flex;flex-direction:column;gap:6px">
         ${c.url ? `<a href="${echapper(c.url)}" target="_blank" rel="noopener noreferrer"><button type="button" style="width:100%">Voir l'offre ↗</button></a>` : ""}
         <a href="suivi.html"><button type="button" style="width:100%">Lettre & réponses</button></a>
+        <button type="button" data-reessayer="${echapper(c.id)}" title="Si tu as fermé l'onglet du formulaire">↻ Pré-remplir à nouveau</button>
         <button type="button" class="primaire" data-envoyee="${echapper(c.id)}">C'est envoyé ✓</button>
       </div></div>`;
   }).join("");
@@ -183,6 +185,15 @@ function activerGlisser() {
 document.addEventListener("click", async e => {
   if (e.target.id === "btn-postuler") { const c = carteDuDessus(); if (c) decider(c.dataset.id, true); }
   if (e.target.id === "btn-passer") { const c = carteDuDessus(); if (c) demanderRaison(c.dataset.id); }
+  const re = e.target.dataset?.reessayer;
+  if (re) {
+    try {
+      await api("/api/carte/reessayer", { id: re });
+      toast("Claude relance le pré-remplissage");
+      signature = ""; charger();
+    } catch (err) { toast(err.message); }
+    return;
+  }
   const env = e.target.dataset?.envoyee;
   if (env) {
     if (!confirm("Tu as bien cliqué sur Envoyer dans le formulaire ?")) return;

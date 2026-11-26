@@ -275,6 +275,13 @@ class Handler(BaseHTTPRequestHandler):
             commun.changer_statut(cid, "a_preparer")
             return self._json({"ok": True, "tache": commun.creer_tache("preparer_candidature", {"id": cid})})
 
+        if chemin == "/api/carte/reessayer":
+            cid = str(data.get("id", ""))
+            if cid not in commun.lire_cartes():
+                raise KeyError("Offre inconnue")
+            commun.changer_statut(cid, "a_preparer")
+            return self._json({"ok": True, "tache": commun.creer_tache("preparer_candidature", {"id": cid})})
+
         if chemin == "/api/carte/passer":
             cid = str(data.get("id", ""))
             raison = str(data.get("raison", "")).strip()[:300]

@@ -26,7 +26,10 @@ l'ouvre dans le navigateur. Ensuite, **à ton premier message**, avant toute aut
    S'il tourne déjà (une tâche de fond `attendre.py` active), ne le relance pas.
 2. Si `profil.md` existe : lis `profil.md`, `criteres.md`, `style_LM.md`, `infos.md`,
    `suivi/suivi.csv`. Signale les candidatures `envoyee` dont `relance_le` est passée.
-3. Réponds en une ou deux phrases : « Le site est ouvert sur http://localhost:8765, tout se
+3. Vérifie **Claude in Chrome** (chargement des outils + `tabs_context_mcp`, voir §3.5 étape 0).
+   S'il ne répond pas, dis-le tout de suite : « Connecte l'extension Claude dans Chrome, sinon
+   je ne pourrai pas remplir les formulaires à ta place. »
+4. Réponds en une ou deux phrases : « Le site est ouvert sur http://localhost:8765, tout se
    passe là-bas. Je reste à l'écoute : laisse cette fenêtre ouverte. » (Si le profil n'existe
    pas : « Commence par déposer ton CV et tes lettres sur la page Démarrage. »)
 
@@ -60,7 +63,8 @@ page 3 », « Lettre écrite, je remplis le formulaire »).
 
 1. **Ne JAMAIS cliquer sur « Envoyer », « Submit », « Postuler », « Apply » ou équivalent.**
    Même si la personne dit « vas-y, envoie ». Un « Postuler » sur le site veut dire
-   « prépare et pré-remplis », jamais « envoie ». Tu t'arrêtes avant le bouton, elle envoie.
+   « prépare et **pré-remplis entièrement le formulaire dans Chrome** », jamais « envoie ».
+   Tu remplis tout, tu t'arrêtes juste avant le bouton, elle clique.
 2. **Ne jamais** cocher une case de consentement, de CGU ou de certification, résoudre un
    CAPTCHA, créer un compte (Google Careers, Workday, Taleo…), saisir un mot de passe ou un code
    de vérification, se connecter par SSO. Laisser ces étapes à la personne et **les lister
@@ -122,7 +126,7 @@ ce fichier : toujours passer par les outils, qui verrouillent le fichier.
    `python outils/lire_docx.py <fichier>`). Puis les lettres de `mon_dossier/lettres/`.
    Lire aussi tout autre fichier laissé à la racine de `mon_dossier/` (ancien mode).
 2. `mon_dossier/linkedin.json` : `url` (profil) et `notes` (texte libre de la personne).
-   Si une URL est fournie et que Claude in Chrome est disponible : `progres` « J'ouvre ton
+   Si une URL est fournie (Claude in Chrome : charger ses outils comme au §3.5 étape 0) : `progres` « J'ouvre ton
    LinkedIn », ouvrir la page **dans un nouvel onglet**, lire le profil (expériences, à propos,
    compétences, recommandations), fermer l'onglet. Lecture seule : ne rien cliquer d'autre.
    Si la page demande une connexion ou si Chrome n'est pas connecté : continuer sans, et le dire
@@ -196,7 +200,24 @@ fichiers existants et en notant la date dans les journaux.
 
 ### 3.5 `preparer_candidature` — elle a cliqué **Postuler** (`params.id` = id du suivi)
 Les infos de l'offre sont dans `offres/cartes.json[id]` et la ligne du suivi.
-1. `progres` « Je vérifie que l'offre est toujours ouverte » : rouvrir la page. Offre fermée →
+
+**Le but de cette tâche est un onglet Chrome où le formulaire est entièrement rempli** (CV joint,
+champs, questions, lettre), ouvert devant la personne : elle n'a plus qu'à relire, faire les
+étapes interdites à l'agent (CAPTCHA, consentement) et cliquer sur *Submit*. Un dossier de
+fichiers seul **n'est pas** un résultat acceptable : ne jamais passer en `pret` sans avoir
+pré-rempli le formulaire.
+
+0. **Claude in Chrome d'abord.** Ses outils (`mcp__claude-in-chrome__*`) sont souvent *différés* :
+   charge-les en un seul appel `ToolSearch` (requête
+   `select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__find,mcp__claude-in-chrome__form_input,mcp__claude-in-chrome__file_upload,mcp__claude-in-chrome__javascript_tool,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__computer`),
+   puis appelle `tabs_context_mcp` pour vérifier que l'extension répond. Ne conclus **jamais**
+   que Chrome est indisponible sans avoir fait ces deux appels.
+   Si l'extension ne répond vraiment pas : **ne pas** continuer en mode dégradé. Écrire le dossier
+   (étape 3) si c'est déjà fait, laisser le statut `a_preparer`, et
+   `erreur <id> "Chrome n'est pas connecté : ouvre Chrome, clique sur l'icône Claude et connecte-toi, puis clique sur Réessayer."`
+   Le site affiche alors un bouton *Réessayer* qui relance la tâche.
+1. `progres` « Je vérifie que l'offre est toujours ouverte » : **dans un nouvel onglet Chrome**
+   (`tabs_create_mcp`), ouvrir l'annonce. Offre fermée →
    `suivi.py statut <id> ecartee`, `erreur <id> "L'offre a été fermée entre-temps."`.
 2. `progres` « J'ouvre le formulaire » : bouton Postuler → ATS, **relever les champs** (lettre ?
    en texte ou en pièce jointe ? questions spécifiques ?). Beaucoup de formulaires n'ont pas de
@@ -209,15 +230,24 @@ Les infos de l'offre sont dans `offres/cartes.json[id]` et la ligne du suivi.
    Suivre **strictement** `style_LM.md`, passer sa checklist, réécrire tant qu'un point échoue.
    Lettre en pièce jointe → `python outils/generer_lm.py candidatures/<dossier>/lettre.md`.
 4. **Question sensible ou d'opinion** (règles 5 et 6) → §3.6, avant de remplir.
-5. `progres` « Je remplis le formulaire dans Chrome » : pré-remplir avec `infos.md`,
-   `reponses.md`, `lettre.md`, le CV de `mon_dossier/cv/` (astuces au §7). **S'arrêter avant le
-   bouton d'envoi.** Laisser l'onglet ouvert.
-   Sans Claude in Chrome : tout est dans le dossier, le dire dans `--a-faire`
-   (« Copie les réponses de reponses.md dans le formulaire »).
+5. `progres` « Je remplis le formulaire dans Chrome », dans l'onglet ouvert à l'étape 1 :
+   - **joindre le CV** de `mon_dossier/cv/` avec `file_upload` (chemin absolu du fichier) ;
+   - remplir **tous** les champs avec `infos.md` (identité, email, téléphone, LinkedIn, lieu…) ;
+   - coller les réponses de `reponses.md` dans les questions, la lettre (corps de `lettre.md`)
+     dans le champ texte, ou joindre le PDF de la lettre si c'est un champ fichier ;
+   - listes déroulantes, oui/non, radios : les choisir (astuces par ATS au §7) ;
+   - **relire le formulaire** (`read_page` ou une capture) : chaque champ obligatoire est rempli,
+     le CV apparaît bien comme joint. Corriger ce qui manque.
+   **S'arrêter avant le bouton d'envoi.** Ne pas cocher les cases de consentement, ne pas toucher
+   au CAPTCHA. **Laisser l'onglet ouvert** : c'est là que la personne va cliquer sur *Submit*.
+   Un champ impossible à remplir (upload bloqué par une iframe, compte obligatoire…) : le noter
+   pour `--a-faire`, remplir tout le reste.
 6. `python outils/suivi.py statut <id> pret`, puis :
-   `terminer <id> --resume "Formulaire rempli (lettre en PDF, 3 questions)." --a-faire "Cocher la case de consentement" --a-faire "Résoudre le CAPTCHA" --a-faire "Relire puis cliquer Envoyer"`
-   Le site affiche la candidature dans « Prêtes à envoyer » avec ces points ; elle clique
-   « C'est envoyé » une fois fait.
+   `terminer <id> --resume "Formulaire Lever rempli dans un onglet Chrome : CV joint, 2 questions." --a-faire "Cocher la case de consentement" --a-faire "Résoudre le CAPTCHA" --a-faire "Relire puis cliquer Submit"`
+   `--a-faire` ne contient **que** ce que l'agent n'a pas le droit ou pas pu faire.
+   Le site affiche la candidature dans « Prêtes à envoyer » ; la personne va sur l'onglet,
+   clique *Submit*, puis « C'est envoyé » sur le site. Si elle a fermé l'onglet, le bouton
+   *Pré-remplir à nouveau* relance cette tâche (le dossier existe déjà : reprendre à l'étape 5).
 
 ### 3.6 Poser une question pendant une tâche
 Tu ne peux pas attendre une réponse sur le site. Donc :
