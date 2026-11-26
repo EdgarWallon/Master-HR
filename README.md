@@ -42,7 +42,7 @@ Pas besoin d'être développeur : tu parles à Claude en français, il s'occupe 
 
 **1. Récupère le projet.** Ouvre un terminal (sur Windows : *PowerShell*) et tape :
 ```
-git clone https://github.com/<COMPTE>/Master-HR.git
+git clone https://github.com/EdgarPrimeo/Master-HR.git
 cd Master-HR
 ```
 
