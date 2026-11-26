@@ -1,0 +1,4 @@
+# Uniquement pour générer les lettres en Word / PDF (outils/generer_lm.py).
+# Le site local et le scanner d'offres n'ont besoin d'aucune dépendance.
+python-docx>=1.1
+docx2pdf>=0.1.8 ; sys_platform == "win32" or sys_platform == "darwin"

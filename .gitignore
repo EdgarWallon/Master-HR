@@ -1,0 +1,45 @@
+# ============================================================
+#  DONNÉES PERSONNELLES — ne JAMAIS les versionner
+#  (voir aussi .githooks/pre-commit, qui bloque les oublis)
+# ============================================================
+
+# Ce que la personne dépose (CV, lettres, notes) — seul LISEZMOI.md est versionné
+mon_dossier/*
+!mon_dossier/LISEZMOI.md
+
+# Fichiers générés pour la personne pendant la configuration
+/profil.md
+/criteres.md
+/style_LM.md
+/infos.md
+/sources.local.json
+
+# Entretien de configuration (questions personnalisées + réponses)
+setup/*
+!setup/.gitkeep
+
+# Suivi, candidatures, caches de scraping
+suivi/*
+!suivi/.gitkeep
+candidatures/*
+!candidatures/.gitkeep
+offres/*
+!offres/.gitkeep
+
+# Documents (CV, lettres générées…) — aucun n'est nécessaire au fonctionnement
+*.pdf
+*.docx
+*.doc
+*.odt
+
+# Réglages locaux de Claude Code
+.claude/settings.local.json
+
+# Python / système
+__pycache__/
+*.pyc
+.venv/
+~$*
+.DS_Store
+Thumbs.db
+desktop.ini

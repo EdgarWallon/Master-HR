@@ -1,0 +1,155 @@
+{
+  "_doc": "Format de setup/questions.json. Claude génère ce fichier pendant la configuration, avec des questions PERSONNALISÉES à partir du CV et des lettres. Types : texte, texte_long, choix (un seul), choix_multiple, curseur (nombre), oui_non. 'serie' = 1 pour l'entretien initial, 2+ pour les relances. Les exemples ci-dessous sont fictifs.",
+  "version": 1,
+  "serie": 1,
+  "titre": "Faisons connaissance",
+  "intro": "J'ai lu ton CV et tes lettres. Voici mes questions pour bien cibler ta recherche. Réponds librement, en vrac si tu veux : tout est sauvegardé au fur et à mesure, tu peux revenir plus tard.",
+  "themes": [
+    {
+      "id": "cherche",
+      "titre": "Ce que tu cherches vraiment",
+      "description": "Le pourquoi, avant le quoi.",
+      "questions": [
+        {
+          "id": "pourquoi_partir",
+          "type": "texte_long",
+          "label": "Tu es [poste actuel] depuis [3 ans]. Qu'est-ce qui te donne envie de bouger maintenant ?",
+          "aide": "Sois honnête : ça ne sera pas écrit tel quel. Je m'en sers pour trouver le bon angle."
+        },
+        {
+          "id": "moments_forts",
+          "type": "texte_long",
+          "label": "Dans ton poste actuel, quels sont les moments où tu te sens le plus utile ?"
+        }
+      ]
+    },
+    {
+      "id": "postes",
+      "titre": "Types de postes",
+      "questions": [
+        {
+          "id": "familles",
+          "type": "choix_multiple",
+          "label": "Quels types de postes t'intéressent ?",
+          "options": ["Business Operations", "Strategy & Ops / Chief of Staff", "FP&A en startup", "Product", "Autre (préciser)"]
+        },
+        {
+          "id": "familles_autre",
+          "type": "texte",
+          "label": "Autre, ou précisions"
+        }
+      ]
+    },
+    {
+      "id": "salaire",
+      "titre": "Salaire",
+      "questions": [
+        {
+          "id": "plancher",
+          "type": "curseur",
+          "label": "En dessous de combien (brut annuel fixe) tu ne bouges pas ?",
+          "aide": "Ce chiffre ne sera JAMAIS affiché dans un formulaire. Il sert seulement à filtrer.",
+          "min": 25, "max": 150, "pas": 1, "unite": "k€", "defaut": 45
+        },
+        {
+          "id": "affiche",
+          "type": "texte",
+          "label": "Quelle fourchette veux-tu afficher quand un formulaire l'exige ?",
+          "aide": "Ex. 50–55 k€. Plus haut que le plancher, pour garder de la marge."
+        },
+        {
+          "id": "seuil_exception",
+          "type": "curseur",
+          "label": "À partir de quel fixe une offre mérite d'être regardée même si elle colle moins ?",
+          "min": 30, "max": 200, "pas": 1, "unite": "k€", "defaut": 60
+        }
+      ]
+    },
+    {
+      "id": "lieu",
+      "titre": "Lieu et télétravail",
+      "questions": [
+        {
+          "id": "villes",
+          "type": "texte",
+          "label": "Dans quelle(s) ville(s) peux-tu travailler ?"
+        },
+        {
+          "id": "teletravail",
+          "type": "choix",
+          "label": "Le télétravail, pour toi ?",
+          "options": ["Indifférent", "Hybride souhaité", "Full remote souhaité", "Je préfère le bureau"]
+        }
+      ]
+    },
+    {
+      "id": "entreprise",
+      "titre": "Taille et stade d'entreprise",
+      "questions": [
+        {
+          "id": "stade",
+          "type": "choix_multiple",
+          "label": "Quels stades t'attirent ?",
+          "options": ["Très early (< 15 pers.)", "Seed / série A", "Scale-up (série B+)", "PME établie", "Grand groupe"]
+        }
+      ]
+    },
+    {
+      "id": "secteurs",
+      "titre": "Secteurs",
+      "questions": [
+        { "id": "secteurs_aimes", "type": "texte", "label": "Des secteurs qui te font envie ?" },
+        { "id": "secteurs_exclus", "type": "texte", "label": "Des secteurs où tu ne veux surtout pas aller ?" }
+      ]
+    },
+    {
+      "id": "dealbreakers",
+      "titre": "Deal-breakers",
+      "questions": [
+        { "id": "dealbreakers", "type": "texte_long", "label": "Qu'est-ce qui te ferait refuser une offre, même bien payée ?" },
+        { "id": "contrat", "type": "choix_multiple", "label": "Contrats acceptés", "options": ["CDI", "CDD", "Freelance"] },
+        { "id": "preavis", "type": "texte", "label": "Ton préavis / ta date de disponibilité ?" }
+      ]
+    },
+    {
+      "id": "fiertes",
+      "titre": "Ce dont tu es fier·e",
+      "description": "Les chiffres font la différence dans une lettre.",
+      "questions": [
+        {
+          "id": "realisation_1",
+          "type": "texte_long",
+          "label": "Sur ton CV tu parles de [refonte du reporting]. Tu peux me donner un chiffre ? (temps gagné, € économisés, nombre d'utilisateurs…)"
+        },
+        { "id": "realisation_autre", "type": "texte_long", "label": "Une réussite qui n'est pas sur ton CV ?" }
+      ]
+    },
+    {
+      "id": "interdits",
+      "titre": "Ce qu'il ne faut pas dire",
+      "questions": [
+        { "id": "ne_pas_dire", "type": "texte_long", "label": "Y a-t-il des choses que tu ne veux jamais voir dans une candidature ?" }
+      ]
+    },
+    {
+      "id": "recit",
+      "titre": "Raconter ton changement",
+      "questions": [
+        { "id": "reconversion", "type": "texte_long", "label": "Si tu changes de métier : comment l'expliquerais-tu à un ami, en deux phrases ?" }
+      ]
+    },
+    {
+      "id": "langue",
+      "titre": "Langue des candidatures",
+      "questions": [
+        {
+          "id": "langue_defaut",
+          "type": "choix",
+          "label": "Pour les offres en anglais, tu préfères…",
+          "options": ["Répondre en anglais", "Répondre en français quand c'est une boîte française", "Me demander à chaque fois"]
+        },
+        { "id": "chrome_wttj", "type": "oui_non", "label": "Ton profil Welcome to the Jungle est-il rempli (CV + préférences de recherche) ?" }
+      ]
+    }
+  ]
+}

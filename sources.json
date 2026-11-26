@@ -1,0 +1,85 @@
+{
+  "_doc": "Liste de départ des sources d'offres. Pour ajouter TES boîtes sans toucher ce fichier, crée sources.local.json (ignoré par git) avec la même structure : ses listes s'ajoutent à celles-ci. Le slug est la partie de l'URL du job board : jobs.ashbyhq.com/<slug>, jobs.lever.co/<slug>, boards.greenhouse.io/<slug>. Un slug qui ne répond pas est simplement signalé et ignoré.",
+  "ats": {
+    "ashby": [
+      "photoroom",
+      "lemlist",
+      "backmarket",
+      "doctolib",
+      "sorare",
+      "ankorstore",
+      "swan",
+      "upflow",
+      "sunday",
+      "nabla",
+      "sweep",
+      "lifen",
+      "voodoo",
+      "ogury",
+      "owkin",
+      "poolside",
+      "sierra"
+    ],
+    "lever": [
+      "swile",
+      "malt",
+      "agicap",
+      "contentsquare",
+      "blablacar",
+      "vestiairecollective",
+      "brevo",
+      "pigment",
+      "doctrine",
+      "heetch",
+      "didomi"
+    ],
+    "greenhouse": [
+      "mirakl",
+      "ivalua",
+      "dataiku",
+      "algolia",
+      "datadog",
+      "sumup",
+      "typeform"
+    ]
+  },
+  "job_boards": [
+    {
+      "nom": "Welcome to the Jungle — mes matchs",
+      "url": "https://www.welcometothejungle.com/fr/jobs-matches",
+      "statut": "marche",
+      "methode": "Chrome connecté de la personne. Pagination « Next Page », 100 pages max."
+    },
+    {
+      "nom": "Sequoia (Consider)",
+      "url": "https://jobs.sequoiacap.com/jobs",
+      "statut": "marche",
+      "methode": "Chrome. Filtre Location dans l'interface."
+    },
+    {
+      "nom": "Alven (Consider)",
+      "url": "https://jobs.alven.co/jobs",
+      "statut": "marche",
+      "methode": "Chrome. Portefeuille surtout français."
+    },
+    {
+      "nom": "Accel (Getro)",
+      "url": "https://jobs.accel.com/jobs",
+      "statut": "marche",
+      "methode": "Chrome. Ville via le champ Location, mot-clé via ?q=. Ne pas tout charger : l'onglet gèle."
+    },
+    {
+      "nom": "Station F",
+      "url": "https://jobs.stationf.co/search",
+      "statut": "marche",
+      "methode": "Chrome, lecture normale de la page. Peu de postes business seniors."
+    },
+    {
+      "nom": "WTTJ recherche libre (/fr/jobs?query=)",
+      "url": "https://www.welcometothejungle.com/fr/jobs",
+      "statut": "ne_marche_plus",
+      "methode": "Remplacée par la page des matchs, réservée aux connectés."
+    }
+  ],
+  "_verifie_le": "2026-11-26 : tous ces slugs répondaient. Une boîte peut changer d'ATS : le scanner signale les slugs morts."
+}
