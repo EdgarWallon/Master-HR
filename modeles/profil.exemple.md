@@ -9,8 +9,16 @@
 > crochets sont fictifs et doivent être remplacés.*
 
 ## 1. En une phrase
-[Ex. fictif : « Contrôleuse de gestion depuis 3 ans dans un groupe industriel, formée en école de
-commerce, très à l'aise avec la donnée, qui veut rejoindre une startup sur un poste Ops. »]
+**Le profil** (choisi par {{PRENOM}} pendant l'entretien, `profil_phrase`) — c'est lui que l'entreprise
+recrute, avant le parcours. Chaque lettre et chaque réponse doit le faire sentir, preuve à l'appui :
+> [Ex. fictif : « L'opérationnelle qui met de l'ordre là où ça déborde. »]
+
+**Le parcours** (ce qui le prouve) : [Ex. fictif : « Contrôleuse de gestion depuis 3 ans dans un
+groupe industriel, formée en école de commerce, très à l'aise avec la donnée. »]
+
+**Direction** : [continuer / évoluer / **changer de voie** vers [métier]]. En cas de changement de
+voie : les compétences transférables confirmées sont listées au §4 et le récit (§2) explique le
+pont entre les deux métiers, sans s'excuser.
 
 ## 2. L'histoire à raconter (jamais à plaindre)
 - Pourquoi la personne change / part : [motivation positive, dans ses mots à elle]

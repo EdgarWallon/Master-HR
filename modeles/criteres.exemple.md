@@ -12,6 +12,9 @@
 | Langues | [Pas de poste exigeant l'allemand] |
 | Secteurs exclus | [Tabac, armement, …] |
 | Expérience maximale exigée | [Ne pas postuler si l'offre exige **4 ans ou plus**] (aussi dans le bloc `experience-max` ci-dessous, lu par le scanner) |
+| Niveau visé | [Confirmé] (reconversion : [accepte un poste plus junior / un salaire plus bas]) |
+| Entreprises exclues | Bloc `entreprises-exclues` ci-dessous (employeur actuel, boîtes déjà contactées…), lu par le scanner. |
+| Points bloquants | [Manager dès l'arrivée, 100 % sur site, …] |
 | Doublon | Offre déjà dans `suivi/suivi.csv` → ignorée. |
 
 ## 2. Signaux d'alerte (à peser, pas éliminatoires)
@@ -54,15 +57,31 @@ paris
 remote
 france
 ```
+```entreprises-exclues
+# une par ligne ; le scanner ne propose jamais leurs offres
+[Employeur actuel]
+```
+```entreprises-reve
+# une par ligne ; leurs offres passent en tête (★), et Claude regarde toutes leurs offres (« boîte d'abord »)
+[Entreprise de rêve]
+```
 
 ## 5. Grille de score (/10)
+**Priorités de {{PRENOM}}** (classement de l'entretien, `priorites`) :
+1. [Mission et impact] · 2. [Apprendre et progresser] · 3. [Salaire] · 4. [Télétravail] · 5. [Équipe] · 6. [Stabilité]
+
+Le score part de 4 points d'adéquation, plus 6 points répartis selon ce classement :
+
 | Axe | Points | Comment noter |
 |---|---|---|
-| Adéquation poste ↔ preuves de `profil.md` | 0–3 | 3 = au moins 3 besoins de l'offre couverts par des preuves |
-| Envie / ce que {{PRENOM}} cherche | 0–2 | [ownership, impact, apprentissage…] |
-| Secteur | 0–2 | 2 = secteur aimé ; 1 = neutre ; 0 = peu d'attrait |
-| Conditions (contrat, lieu, salaire) | 0–2 | 2 = tout confirmé ; 1 = salaire inconnu ; 0 = un critère douteux |
-| Qualité de la boîte | 0–1 | traction, levée récente, équipe, produit clair |
+| Adéquation poste ↔ preuves de `profil.md` | 0–4 | 4 = au moins 3 besoins de l'offre couverts par des preuves (en reconversion : par des compétences transférables) |
+| Priorité n° 1 : [Mission et impact] | 0–3 | 3 = l'offre coche franchement ce critère ; 0 = elle va contre |
+| Priorité n° 2 : [Apprendre et progresser] | 0–2 | |
+| Priorité n° 3 : [Salaire] | 0–1 | |
+
+Les priorités 4 à 6 ne rapportent pas de points mais servent à départager deux offres proches.
+Sur la carte, `pourquoi` dit quelles priorités l'offre coche (« coche ta priorité n° 1 : … »).
+Bonus hors grille : entreprise de rêve → toujours lue, même avec un score moyen, et signalée.
 
 - **≥ 8** : priorité.
 - **6–7** : bonne cible si la semaine n'est pas pleine.

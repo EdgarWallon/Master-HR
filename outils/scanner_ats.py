@@ -6,7 +6,8 @@ Scanne les API PUBLIQUES et documentées des job boards Ashby, Lever et Greenhou
     python outils/scanner_ats.py --entreprise photoroom   # toutes les offres d'une boîte (mode « boîte d'abord »)
     python outils/scanner_ats.py --entreprise photoroom --ats ashby
 
-Filtres lus dans criteres.md (blocs ```mots-cles```, ```mots-exclus```, ```lieux```).
+Filtres lus dans criteres.md (blocs ```mots-cles```, ```mots-exclus```, ```lieux```, ```experience-max```,
+```entreprises-exclues``` ; les ```entreprises-reve``` passent en tête de liste).
 Sortie : offres/ats_AAAA-MM-JJ.json (avec descriptions complètes) + résumé à l'écran.
 Les offres déjà présentes dans suivi/suivi.csv (même id ou même URL) sont marquées et retirées.
 Aucune dépendance : bibliothèque standard uniquement.
@@ -89,7 +90,29 @@ def charger_filtres() -> dict[str, list[str]]:
     md = p.read_text(encoding="utf-8")
     xp = [int(x) for x in bloc(md, "experience-max") if x.strip().isdigit()]
     return {"mots": bloc(md, "mots-cles"), "exclus": bloc(md, "mots-exclus"), "lieux": bloc(md, "lieux"),
-            "experience_max": xp[0] if xp else None}
+            "experience_max": xp[0] if xp else None,
+            "boites_exclues": bloc(md, "entreprises-exclues"), "boites_reve": bloc(md, "entreprises-reve")}
+
+
+SUFFIXES = {"inc", "sas", "sa", "sarl", "ltd", "gmbh", "group", "groupe", "co", "hq", "io", "ai", "app", "france"}
+
+
+def compact(s) -> str:
+    """« Datadog Inc. » → « datadog » : minuscules, sans accents, sans suffixe juridique ni espaces."""
+    mots = re.findall(r"[a-z0-9]+", norm(s))
+    while len(mots) > 1 and mots[-1] in SUFFIXES:
+        mots.pop()
+    return "".join(mots)
+
+
+def meme_boite(o: dict, noms: list[str]) -> str | None:
+    """« Back Market » reconnaît le slug « backmarket » ; « Datadog Inc » reconnaît « datadog »."""
+    cibles = {compact(o["entreprise"]), compact(o["slug"])}
+    for n in noms:
+        c = compact(n)
+        if c and (c in cibles or (len(c) >= 5 and any(x.startswith(c) for x in cibles))):
+            return n
+    return None
 
 
 MOTS_NOMBRES = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
@@ -229,8 +252,9 @@ def main() -> None:
     else:
         cibles = [(a, s) for a, slugs in charger_sources().items() for s in slugs]
         filtrer = not args.tout
-    filtres = charger_filtres() if filtrer else {"mots": [], "exclus": [], "lieux": [], "experience_max": None}
-    trop_xp = 0
+    filtres = charger_filtres() if filtrer else {"mots": [], "exclus": [], "lieux": [], "experience_max": None,
+                                                 "boites_exclues": [], "boites_reve": []}
+    trop_xp = boites_exclues = 0
 
     vus = commun.lire_suivi()
     ids_vus = {r["id"] for r in vus}
@@ -249,6 +273,10 @@ def main() -> None:
     for o in offres:
         if o["id"] in ids_vus or o["url"].split("?")[0].rstrip("/") in urls_vues:
             continue
+        if filtrer and meme_boite(o, filtres["boites_exclues"]):
+            boites_exclues += 1
+            continue
+        o["reve"] = bool(filtrer and meme_boite(o, filtres["boites_reve"]))
         if filtrer:
             if filtres["exclus"] and contient(o["poste"], filtres["exclus"]):
                 continue
@@ -265,6 +293,7 @@ def main() -> None:
             continue
         gardees.append(o)
     gardees.sort(key=lambda o: o["publiee"], reverse=True)
+    gardees.sort(key=lambda o: not o.get("reve"))  # entreprises de rêve d'abord (tri stable)
 
     dossier = ROOT / "offres"
     dossier.mkdir(exist_ok=True)
@@ -275,11 +304,12 @@ def main() -> None:
     print(f"{len(cibles)} job boards interrogés, {total} offres, {len(gardees)} retenues"
           f"{' après filtres' if filtrer else ''} (hors suivi)."
           + (f" {trop_xp} écartées car elles exigent {filtres['experience_max']} ans d'expérience ou plus."
-             if trop_xp else ""))
+             if trop_xp else "")
+          + (f" {boites_exclues} chez des entreprises que tu exclus." if boites_exclues else ""))
     for i, o in enumerate(gardees[: args.max]):
         sal = f" · {o['salaire']}" if o["salaire"] else ""
         sal += f" · {o['experience_min']}+ ans" if o.get("experience_min") else ""
-        print(f"[{i}] {o['entreprise']} — {o['poste']} · {o['lieu'] or '?'}{' (remote)' if o['remote'] else ''}{sal} · {o['publiee']}\n     {o['url']}")
+        print(f"[{i}] {'★ ' if o.get('reve') else ''}{o['entreprise']} — {o['poste']} · {o['lieu'] or '?'}{' (remote)' if o['remote'] else ''}{sal} · {o['publiee']}\n     {o['url']}")
     if len(gardees) > args.max:
         print(f"… et {len(gardees) - args.max} autres dans le fichier.")
     if erreurs:

@@ -134,25 +134,50 @@ ce fichier : toujours passer par les outils, qui verrouillent le fichier.
    dans le résumé (« connecte-toi à LinkedIn dans Chrome, ou dépose l'export PDF du profil »).
 3. Noter pour toi : parcours, chiffres, compétences, langues ; dans les lettres : longueur,
    structure, tournures récurrentes, formalité.
-4. `progres` : « Je prépare tes questions ». Générer `setup/questions.json` au format de
-   `modeles/questions.exemple.json`. Questions **personnalisées** (elles citent le CV : « Sur ton
-   CV tu parles de X, tu as un chiffre ? »), 15 à 30, tutoiement, ton chaleureux. Thèmes :
-   - ce qu'elle cherche vraiment, et pourquoi elle part ;
-   - les types de postes (familles plausibles d'après son parcours) ;
-   - salaire plancher (curseur) **et** fourchette affichée **et** seuil « exception salaire » ;
-   - lieu et télétravail ; taille et stade d'entreprise ; secteurs aimés / exclus ;
-   - deal-breakers, contrats acceptés, préavis ;
-   - **l'expérience maximale exigée** à partir de laquelle ne pas postuler (curseur en années :
-     « une offre qui demande X ans ou plus, on passe ») — c'est le premier motif d'échec au
-     screening ;
-   - 2 à 4 réalisations du CV dont il manque le chiffre ;
-   - ce qu'elle ne veut pas qu'on dise ; comment raconter sa reconversion, le cas échéant ;
-   - la langue des candidatures ; si son profil WTTJ est rempli (CV + préférences).
-5. `terminer` avec `--resume "J'ai lu ton CV, 3 lettres et ton LinkedIn. 22 questions t'attendent."`
+4. `progres` : « Je prépare tes questions ». Générer `setup/questions.json` en **reprenant la
+   structure de `modeles/questions.exemple.json`** (mêmes ids, mêmes thèmes, même ordre) et en
+   personnalisant chaque libellé, option et valeur pré-remplie d'après le dossier. Principes :
+   - **Court** : une dizaine de questions à remplir vraiment ; le reste est pré-rempli. Pas de
+     question dont la réponse est déjà dans le CV : **pré-remplir** (`defaut`) et marquer
+     `"deduit": true` (« déduit de ton CV »). La personne ne corrige que ce qui est faux.
+   - **Du facile au profond** : d'abord ce qui se coche, les deux questions à rédiger à la fin
+     (`pourquoi_partir`, `ne_pas_dire`). Pas d'autre `texte_long` en série 1.
+   - **`direction` en premier** (continuer / évoluer / changer complètement de voie). Ne jamais
+     supposer que la personne veut rester dans son métier. Les questions de reconversion
+     (`metiers_vises` avec 3-4 métiers passerelles tirés de ses compétences, `competences_transferables`
+     pré-cochées d'après le CV, `redescendre`) portent `"si"` sur `direction` ; `postes_vises`
+     (familles plausibles d'après le CV, pré-cochées) porte le `"si"` inverse.
+   - **`profil_phrase`** : proposer 3 phrases courtes et marquantes qui présentent la personne
+     comme un **type de profil** avant son parcours (« l'opérationnel qui met de l'ordre là où ça
+     déborde »), chacune appuyée sur une preuve réelle du CV. Jamais de cliché RH.
+   - **`priorites`** (type `classement`), sans `defaut` : c'est à la personne de classer.
+   - **Salaire** : un seul curseur `plancher`, `defaut` réaliste d'après le poste actuel et le
+     marché (jamais au hasard), l'aide annonce la fourchette affichée et le seuil d'exception que
+     tu en déduiras.
+   - `boites_exclues` pré-rempli avec l'**employeur actuel** (du CV) ; `boites_reve` vide.
+   - `experience_max`, `niveau`, `lieu`, `contrat`, `langue_defaut` : pré-remplis.
+   - Ne pas demander : si le profil WTTJ est rempli (c'est dans la checklist du site), les
+     réalisations chiffrées (seulement en série 2 si une lettre en a vraiment besoin), le préavis
+     (le demander au moment d'un formulaire qui l'exige).
+   - Tutoiement, ton chaleureux, libellés courts. Toutes les questions ont un lien « Je ne sais
+     pas » : la réponse vaut alors `"__ne_sais_pas__"`.
+5. `terminer` avec `--resume "J'ai lu ton CV, 3 lettres et ton LinkedIn. 10 questions t'attendent, j'ai pré-rempli le reste."`
    Le site envoie alors la personne vers l'entretien.
 
 ### 3.2 `generer_profil` — elle a cliqué « J'ai terminé » dans l'entretien
-1. Lire `setup/reponses.json` (`reponses` : id de question → valeur).
+1. Lire `setup/reponses.json` (`reponses` : id de question → valeur). Lecture :
+   - une question dont la condition `si` n'est pas remplie est **ignorée** (même si elle a une valeur) ;
+   - une valeur égale au `defaut` d'une question `deduit` = déduction du CV **confirmée** ;
+   - `"__ne_sais_pas__"` = la personne ne sait pas : ne pas inventer, ne pas reposer la question
+     en série 2 sauf si c'est indispensable (et alors avec des choix concrets) ;
+   - `priorites` = liste ordonnée, la première est la plus importante.
+   Où va chaque réponse : `profil_phrase` (ou `profil_phrase_libre`) → `profil.md` §1, en tête ;
+   `direction`, `metiers_vises`, `competences_transferables`, `redescendre` → `profil.md` §1-2-4 et
+   `criteres.md` (familles de postes, mots-clés, expérience max et plancher assouplis si elle accepte
+   de redescendre) ; `priorites` → grille de score de `criteres.md` §5 ; `boites_exclues` /
+   `boites_reve` → blocs `entreprises-exclues` / `entreprises-reve` ; `plancher` → `criteres.md` ;
+   fourchette affichée (plancher +10 à +20 %, arrondie) et seuil d'exception (+25 %) → `infos.md`
+   et `criteres.md`, à signaler dans le résumé pour qu'elle puisse corriger.
 2. **Points flous ou contradictoires ?** Ajouter à `setup/questions.json` de nouveaux thèmes
    portant `"serie": 2` (5 à 10 questions max, ids nouveaux, garder la série 1), remettre
    `"terminee": false` dans `setup/reponses.json`, puis `terminer --resume "Encore 6 petites
@@ -171,7 +196,7 @@ ce fichier : toujours passer par les outils, qui verrouillent le fichier.
      plancher, autorisation de travail, réponses types.
    **`infos.md` en dernier** : le site considère le profil prêt quand les 4 fichiers existent.
    Si `setup/reponses.json` contient `"refaire": true`, le retirer une fois les fichiers à jour.
-4. `terminer --resume "Ton profil est prêt. Relis-le quand tu veux (profil.md, criteres.md…). Conseil : règle tes préférences WTTJ (intitulés, niveau, salaire min.), les matchs en dépendent."`
+4. `terminer --resume "Ton profil est prêt. Relis-le quand tu veux (profil.md, criteres.md…). J'affiche 52–56 k€ quand on te demande tes prétentions (corrige dans infos.md si besoin). Coche la checklist sur le site avant ta première recherche."`
 
 ### 3.3 `refaire_entretien` — bouton « Refaire l'entretien »
 Les anciennes réponses sont archivées dans `setup/archives/`. Relire le dossier, les fichiers
@@ -184,6 +209,9 @@ fichiers existants et en notant la date dans les journaux.
    `suivi.csv` (`raison` commençant par « Passée par toi ») : en tirer des leçons. Si une raison
    revient, l'ajouter au journal de `criteres.md` avec la date. `params.consigne` = une envie
    pour cette recherche seulement.
+   **Entreprises de rêve** (bloc `entreprises-reve`) : regarder d'abord toutes leurs offres
+   (`scanner_ats.py --entreprise <slug>` si l'ATS est connu, sinon leur page carrières), mode « boîte
+   d'abord » (§6bis). **Entreprises exclues** : jamais proposées, même hors scanner.
 **Principe : filtre économe.** Ne dépenser de la lecture détaillée (et plus tard des lettres et
 du remplissage) que sur des offres qui ont passé les filtres bon marché. Trois passes, de la
 moins chère à la plus chère :
@@ -212,7 +240,8 @@ moins chère à la plus chère :
    Mieux vaut moins que des offres moyennes : s'il n'y en a que 2 bonnes, en proposer 2 et le
    dire dans le résumé.
 5. Écrire les cartes dans `offres/cartes_a_proposer.json` (format dans `outils/tache.py`) :
-   `pourquoi` = 2–3 puces liant l'offre à des **preuves** de `profil.md` ; `demande` = les 3
+   `pourquoi` = 2–3 puces liant l'offre à des **preuves** de `profil.md` et aux **priorités** classées
+   (« coche ta priorité n° 1 : … ») ; `demande` = les 3
    attentes principales de l'offre ; `risque` = ce qui peut bloquer au screening ;
    `exception_salaire: true` si présentée pour le salaire. Puis :
    `python outils/tache.py cartes <id> offres/cartes_a_proposer.json`

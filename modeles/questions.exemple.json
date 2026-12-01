@@ -1,92 +1,199 @@
 {
-  "_doc": "Format de setup/questions.json. Claude génère ce fichier pendant la configuration, avec des questions PERSONNALISÉES à partir du CV et des lettres. Types : texte, texte_long, choix (un seul), choix_multiple, curseur (nombre), oui_non. 'serie' = 1 pour l'entretien initial, 2+ pour les relances. Les exemples ci-dessous sont fictifs.",
-  "version": 1,
+  "_doc": "Format de setup/questions.json. Claude génère ce fichier après avoir lu le CV et les lettres (CLAUDE.md §3.1) : 10 à 12 questions en série 1, du plus facile au plus profond. Types : texte, texte_long, choix (un seul), choix_multiple, curseur (nombre), oui_non, classement (ordonner les options ; la réponse est la liste dans l'ordre choisi). Champs facultatifs : 'defaut' = réponse pré-remplie (enregistrée telle quelle si la personne ne la change pas) ; 'deduit': true = affiche « déduit de ton CV » ; 'facultatif': true = champ de précision (« autre », « à ta façon ») qui ne compte pas dans la progression ; 'si': {'question': <id>, 'valeurs': [...]} = la question n'apparaît que si la réponse à <id> est l'une de ces valeurs (pour un choix multiple : contient l'une d'elles). Une réponse « __ne_sais_pas__ » veut dire que la personne a cliqué « Je ne sais pas ». 'serie' = 1 pour l'entretien initial, 2+ pour les relances. Tout ce qui suit est fictif.",
+  "version": 2,
   "serie": 1,
   "titre": "Faisons connaissance",
-  "intro": "J'ai lu ton CV et tes lettres. Voici mes questions pour bien cibler ta recherche. Réponds librement, en vrac si tu veux : tout est sauvegardé au fur et à mesure, tu peux revenir plus tard.",
+  "intro": "J'ai lu ton CV et tes lettres. J'ai déjà pré-rempli ce que j'ai pu en déduire : corrige seulement ce qui est faux. Une dizaine de minutes, tout est enregistré au fur et à mesure.",
   "themes": [
     {
-      "id": "cherche",
-      "titre": "Ce que tu cherches vraiment",
-      "description": "Le pourquoi, avant le quoi.",
+      "id": "direction",
+      "titre": "Ta direction",
+      "description": "La question qui décide de tout le reste.",
       "questions": [
         {
-          "id": "pourquoi_partir",
-          "type": "texte_long",
-          "label": "Tu es [poste actuel] depuis [3 ans]. Qu'est-ce qui te donne envie de bouger maintenant ?",
-          "aide": "Sois honnête : ça ne sera pas écrit tel quel. Je m'en sers pour trouver le bon angle."
-        },
-        {
-          "id": "moments_forts",
-          "type": "texte_long",
-          "label": "Dans ton poste actuel, quels sont les moments où tu te sens le plus utile ?"
-        }
-      ]
-    },
-    {
-      "id": "postes",
-      "titre": "Types de postes",
-      "questions": [
-        {
-          "id": "familles",
-          "type": "choix_multiple",
-          "label": "Quels types de postes t'intéressent ?",
+          "id": "direction",
+          "type": "choix",
+          "label": "Pour ton prochain poste, tu veux…",
           "options": [
-            "Business Operations",
-            "Strategy & Ops / Chief of Staff",
-            "FP&A en startup",
-            "Product",
-            "Autre (préciser)"
+            "Continuer dans mon métier",
+            "Évoluer : plus de responsabilités ou un métier voisin",
+            "Changer complètement de voie"
           ]
         },
         {
-          "id": "familles_autre",
+          "id": "postes_vises",
+          "type": "choix_multiple",
+          "label": "Les postes que je te verrais viser, d'après ton parcours. Coche ceux qui te parlent.",
+          "options": [
+            "[Contrôleur de gestion]",
+            "[FP&A en startup]",
+            "[Business Operations]",
+            "Autre (précise ci-dessous)"
+          ],
+          "defaut": [
+            "[Contrôleur de gestion]",
+            "[FP&A en startup]"
+          ],
+          "deduit": true,
+          "si": {
+            "question": "direction",
+            "valeurs": [
+              "Continuer dans mon métier",
+              "Évoluer : plus de responsabilités ou un métier voisin"
+            ]
+          }
+        },
+        {
+          "id": "metiers_vises",
+          "type": "choix_multiple",
+          "label": "Vers quels métiers veux-tu aller ? Voici des métiers où ton parcours est un atout.",
+          "aide": "Coche, et précise dans « autre » si ton idée n'y est pas.",
+          "options": [
+            "[Business Operations]",
+            "[Product Operations]",
+            "[Chief of Staff]",
+            "Autre (précise ci-dessous)"
+          ],
+          "si": {
+            "question": "direction",
+            "valeurs": [
+              "Changer complètement de voie"
+            ]
+          }
+        },
+        {
+          "id": "metiers_autre",
           "type": "texte",
-          "label": "Autre, ou précisions"
+          "label": "Autre métier, ou précisions",
+          "si": {
+            "question": "direction",
+            "valeurs": [
+              "Changer complètement de voie"
+            ]
+          },
+          "facultatif": true
+        },
+        {
+          "id": "competences_transferables",
+          "type": "choix_multiple",
+          "label": "Ce que tu emportes de ton métier actuel vers le nouveau. Décoche ce qui ne te ressemble pas.",
+          "options": [
+            "[Construire des tableaux de bord suivis par la direction]",
+            "[Mettre de l'ordre dans des process bancals]",
+            "[Expliquer des chiffres à des non-spécialistes]",
+            "[Piloter un projet avec plusieurs équipes]"
+          ],
+          "defaut": [
+            "[Construire des tableaux de bord suivis par la direction]",
+            "[Mettre de l'ordre dans des process bancals]",
+            "[Expliquer des chiffres à des non-spécialistes]",
+            "[Piloter un projet avec plusieurs équipes]"
+          ],
+          "deduit": true,
+          "si": {
+            "question": "direction",
+            "valeurs": [
+              "Changer complètement de voie"
+            ]
+          }
+        },
+        {
+          "id": "redescendre",
+          "type": "choix_multiple",
+          "label": "Pour entrer dans ce nouveau métier, tu accepterais…",
+          "options": [
+            "Un poste plus junior",
+            "Un salaire plus bas pendant un temps",
+            "Ni l'un ni l'autre"
+          ],
+          "si": {
+            "question": "direction",
+            "valeurs": [
+              "Changer complètement de voie"
+            ]
+          }
         }
       ]
     },
     {
-      "id": "salaire",
-      "titre": "Salaire",
+      "id": "profil",
+      "titre": "Ton profil en une phrase",
+      "description": "Avant ton parcours, tu es un profil. C'est lui que l'entreprise recrute.",
       "questions": [
         {
-          "id": "plancher",
-          "type": "curseur",
-          "label": "En dessous de combien (brut annuel fixe) tu ne bouges pas ?",
-          "aide": "Ce chiffre ne sera JAMAIS affiché dans un formulaire. Il sert seulement à filtrer.",
-          "min": 25,
-          "max": 150,
-          "pas": 1,
-          "unite": "k€",
-          "defaut": 45
+          "id": "profil_phrase",
+          "type": "choix",
+          "label": "Laquelle de ces phrases te décrit le mieux ? Choisis-en une, ou écris la tienne en dessous.",
+          "aide": "Elle donnera le ton de toutes tes lettres et réponses.",
+          "options": [
+            "[L'opérationnel qui met de l'ordre là où ça déborde]",
+            "[Celui qui transforme des chiffres en décisions]",
+            "[Le bras droit qui fait avancer les projets que personne ne prend]"
+          ]
         },
         {
-          "id": "affiche",
+          "id": "profil_phrase_libre",
           "type": "texte",
-          "label": "Quelle fourchette veux-tu afficher quand un formulaire l'exige ?",
-          "aide": "Ex. 50–55 k€. Plus haut que le plancher, pour garder de la marge."
-        },
-        {
-          "id": "seuil_exception",
-          "type": "curseur",
-          "label": "À partir de quel fixe une offre mérite d'être regardée même si elle colle moins ?",
-          "min": 30,
-          "max": 200,
-          "pas": 1,
-          "unite": "k€",
-          "defaut": 60
+          "label": "Ou à ta façon",
+          "facultatif": true
         }
       ]
     },
     {
-      "id": "lieu",
-      "titre": "Lieu et télétravail",
+      "id": "priorites",
+      "titre": "Ce qui compte pour toi",
       "questions": [
         {
-          "id": "villes",
+          "id": "priorites",
+          "type": "classement",
+          "label": "Classe ces critères, du plus important au moins important.",
+          "aide": "Le score des offres donnera plus de poids à tes trois premiers.",
+          "options": [
+            "Salaire",
+            "Mission et impact",
+            "Équipe et ambiance",
+            "Télétravail et flexibilité",
+            "Apprendre et progresser",
+            "Stabilité de l'entreprise"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cadre",
+      "titre": "Le cadre",
+      "questions": [
+        {
+          "id": "niveau",
+          "type": "choix",
+          "label": "Le niveau de poste que tu vises",
+          "options": [
+            "Junior",
+            "Confirmé",
+            "Senior",
+            "Manager"
+          ],
+          "defaut": "Confirmé",
+          "deduit": true
+        },
+        {
+          "id": "experience_max",
+          "type": "curseur",
+          "label": "Une offre qui demande combien d'années d'expérience (ou plus), on passe ?",
+          "aide": "Les offres « 4+ ans » ou « 5 ans minimum » seront écartées d'office : c'est le premier motif de refus au screening.",
+          "min": 1,
+          "max": 10,
+          "pas": 1,
+          "unite": "ans",
+          "defaut": 4,
+          "deduit": true
+        },
+        {
+          "id": "lieu",
           "type": "texte",
-          "label": "Dans quelle(s) ville(s) peux-tu travailler ?"
+          "label": "Où peux-tu travailler ?",
+          "defaut": "[Paris et Île-de-France]",
+          "deduit": true
         },
         {
           "id": "teletravail",
@@ -98,62 +205,6 @@
             "Full remote souhaité",
             "Je préfère le bureau"
           ]
-        }
-      ]
-    },
-    {
-      "id": "entreprise",
-      "titre": "Taille et stade d'entreprise",
-      "questions": [
-        {
-          "id": "stade",
-          "type": "choix_multiple",
-          "label": "Quels stades t'attirent ?",
-          "options": [
-            "Très early (< 15 pers.)",
-            "Seed / série A",
-            "Scale-up (série B+)",
-            "PME établie",
-            "Grand groupe"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "secteurs",
-      "titre": "Secteurs",
-      "questions": [
-        {
-          "id": "secteurs_aimes",
-          "type": "texte",
-          "label": "Des secteurs qui te font envie ?"
-        },
-        {
-          "id": "secteurs_exclus",
-          "type": "texte",
-          "label": "Des secteurs où tu ne veux surtout pas aller ?"
-        }
-      ]
-    },
-    {
-      "id": "dealbreakers",
-      "titre": "Deal-breakers",
-      "questions": [
-        {
-          "id": "dealbreakers",
-          "type": "texte_long",
-          "label": "Qu'est-ce qui te ferait refuser une offre, même bien payée ?"
-        },
-        {
-          "id": "experience_max",
-          "type": "curseur",
-          "label": "Une offre qui demande combien d'années d'expérience (ou plus), on passe ?",
-          "aide": "Ex. 4 : les offres « 4+ ans » ou « 5 ans minimum » seront écartées d'office. C'est le premier motif de refus au screening.",
-          "min": 1,
-          "max": 10,
-          "pas": 1,
-          "unite": "ans",
-          "defaut": 4
         },
         {
           "id": "contrat",
@@ -162,52 +213,95 @@
           "options": [
             "CDI",
             "CDD",
-            "Freelance"
+            "Freelance",
+            "Alternance / stage"
+          ],
+          "defaut": [
+            "CDI"
+          ],
+          "deduit": true
+        }
+      ]
+    },
+    {
+      "id": "salaire",
+      "titre": "Salaire",
+      "questions": [
+        {
+          "id": "plancher",
+          "type": "curseur",
+          "label": "En dessous de combien (brut annuel fixe) tu ne bouges pas ?",
+          "aide": "Ce chiffre n'est JAMAIS affiché dans un formulaire. J'en déduis la fourchette à afficher quand on te la demande (environ +10 % à +20 %) et le seuil où une offre mérite d'être regardée même si elle colle moins (+25 %). Tu pourras les corriger dans infos.md.",
+          "min": 25,
+          "max": 150,
+          "pas": 1,
+          "unite": "k€",
+          "defaut": 45,
+          "deduit": true
+        }
+      ]
+    },
+    {
+      "id": "entreprises",
+      "titre": "Les entreprises",
+      "questions": [
+        {
+          "id": "stade",
+          "type": "choix_multiple",
+          "label": "Quels types d'entreprise t'attirent ?",
+          "options": [
+            "Très early (< 15 pers.)",
+            "Seed / série A",
+            "Scale-up (série B+)",
+            "PME établie",
+            "Grand groupe"
           ]
         },
         {
-          "id": "preavis",
+          "id": "secteurs",
           "type": "texte",
-          "label": "Ton préavis / ta date de disponibilité ?"
-        }
-      ]
-    },
-    {
-      "id": "fiertes",
-      "titre": "Ce dont tu es fier·e",
-      "description": "Les chiffres font la différence dans une lettre.",
-      "questions": [
-        {
-          "id": "realisation_1",
-          "type": "texte_long",
-          "label": "Sur ton CV tu parles de [refonte du reporting]. Tu peux me donner un chiffre ? (temps gagné, € économisés, nombre d'utilisateurs…)"
+          "label": "Des secteurs qui te font envie, et d'autres où tu ne veux surtout pas aller ?",
+          "aide": "Ex. « oui : santé, climat · non : tabac, paris en ligne »."
         },
         {
-          "id": "realisation_autre",
-          "type": "texte_long",
-          "label": "Une réussite qui n'est pas sur ton CV ?"
+          "id": "boites_reve",
+          "type": "texte",
+          "label": "Des entreprises de rêve ?",
+          "aide": "Je les regarde en premier, et je peux te proposer une candidature spontanée."
+        },
+        {
+          "id": "boites_exclues",
+          "type": "texte",
+          "label": "Des entreprises à ne jamais te proposer ?",
+          "aide": "Ton employeur actuel, des boîtes déjà contactées, celles qui ne te disent rien.",
+          "defaut": "[Nom de l'employeur actuel]",
+          "deduit": true
         }
       ]
     },
     {
-      "id": "interdits",
-      "titre": "Ce qu'il ne faut pas dire",
+      "id": "bloquants",
+      "titre": "Ce qui te ferait dire non",
       "questions": [
         {
-          "id": "ne_pas_dire",
-          "type": "texte_long",
-          "label": "Y a-t-il des choses que tu ne veux jamais voir dans une candidature ?"
-        }
-      ]
-    },
-    {
-      "id": "recit",
-      "titre": "Raconter ton changement",
-      "questions": [
+          "id": "dealbreakers",
+          "type": "choix_multiple",
+          "label": "Coche ce qui te ferait refuser une offre, même bien payée.",
+          "options": [
+            "Manager une équipe dès l'arrivée",
+            "Déplacements fréquents",
+            "Astreintes ou horaires décalés",
+            "Structure de moins de 10 personnes",
+            "100 % sur site",
+            "Poste purement exécutant",
+            "Autre (précise ci-dessous)"
+          ]
+        },
         {
-          "id": "reconversion",
-          "type": "texte_long",
-          "label": "Si tu changes de métier : comment l'expliquerais-tu à un ami, en deux phrases ?"
+          "id": "dealbreakers_autre",
+          "type": "texte",
+          "label": "Autre chose ?",
+          "facultatif": true
         }
       ]
     },
@@ -220,15 +314,30 @@
           "type": "choix",
           "label": "Pour les offres en anglais, tu préfères…",
           "options": [
-            "Répondre en anglais",
+            "Répondre dans la langue de l'offre",
             "Répondre en français quand c'est une boîte française",
             "Me demander à chaque fois"
-          ]
+          ],
+          "defaut": "Répondre dans la langue de l'offre"
+        }
+      ]
+    },
+    {
+      "id": "toi",
+      "titre": "Pour finir, avec tes mots",
+      "description": "Les deux seules questions à rédiger. En vrac, c'est très bien.",
+      "questions": [
+        {
+          "id": "pourquoi_partir",
+          "type": "texte_long",
+          "label": "Qu'est-ce qui te donne envie de bouger maintenant ?",
+          "aide": "Sois honnête : ça ne sera pas écrit tel quel. Je m'en sers pour trouver le bon angle, et pour répondre à « pourquoi quittez-vous votre poste ? »."
         },
         {
-          "id": "chrome_wttj",
-          "type": "oui_non",
-          "label": "Ton profil Welcome to the Jungle est-il rempli (CV + préférences de recherche) ?"
+          "id": "ne_pas_dire",
+          "type": "texte_long",
+          "label": "Y a-t-il des choses que tu ne veux jamais voir dans une candidature ?",
+          "aide": "Une raison de départ, un trou dans le CV, un sujet personnel…"
         }
       ]
     }
