@@ -502,6 +502,7 @@ aside.detail .contenu { overflow-y: auto; padding: var(--e5) var(--e5) var(--e7)
   .compteur { border-left: none !important; border-top: 1px solid var(--ligne); padding: var(--e3) var(--e4); }
   .compteur:nth-child(-n+2) { border-top: none; }
   .compteur:nth-child(even) { border-left: 1px solid var(--ligne) !important; }
+  .compteur:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .compteur .val { font-size: 24px; }
   .outils-tableau .champ-recherche { flex: 1 1 100%; }
   .filtres { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 4px; scrollbar-width: none; }

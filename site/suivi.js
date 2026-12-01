@@ -1,4 +1,4 @@
-import { api, echapper, markdown, toast, LIBELLES_STATUT } from "./commun.js";
+import { api, echapper, markdown, toast, LIBELLES_STATUT, icone, etatVide } from "./commun.js";
 
 const ENVOYEES = ["envoyee", "entretien", "offre", "refus", "sans_reponse"];
 const FILTRES = ["tous", "proposee", "a_preparer", "pret", "envoyee", "entretien", "offre", "refus", "sans_reponse", "shortlist", "ecartee"];
@@ -45,12 +45,13 @@ function compteurs() {
     ["Relances à faire cette semaine", n.relances, n.relances ? "alerte" : ""],
     ["Prêtes à envoyer", n.pretes, ""],
     ["Entretiens & offres", n.entretiens, ""],
-  ].map(([lib, val, cls]) => `<div class="compteur ${cls}"><div class="val">${val}</div><div class="lib">${lib}</div></div>`).join("");
+  ].map(([lib, val, cls]) => `<div class="compteur ${cls}${val ? "" : " zero"}"><div class="val">${val}</div><div class="lib">${lib}</div></div>`).join("");
 }
 
 function boutonsFiltres() {
   const nb = s => s === "tous" ? lignes.length : s === "actives" ? lignes.filter(l => l.statut !== "ecartee").length : lignes.filter(l => l.statut === s).length;
-  $("filtres").innerHTML = ["actives", ...FILTRES].map(s =>
+  // seulement les filtres utiles : ceux qui ont des lignes (et celui qui est actif)
+  $("filtres").innerHTML = ["actives", ...FILTRES].filter(s => s === "actives" || s === "tous" || s === filtre || nb(s) > 0).map(s =>
     `<button type="button" data-filtre="${s}" class="${s === filtre ? "actif" : ""}">${s === "tous" ? "Toutes" : s === "actives" ? "Actives" : LIBELLES_STATUT[s]} <span>${nb(s)}</span></button>`
   ).join("");
 }
@@ -66,25 +67,38 @@ function tableau() {
     if (tri.col === "score") { x = parseFloat(x) || 0; y = parseFloat(y) || 0; }
     return (x > y ? 1 : x < y ? -1 : 0) * tri.sens;
   });
-  if (!lignes.length) {
-    $("lignes").innerHTML = `<tr><td colspan="8" class="vide" style="white-space:normal">Aucune candidature pour l'instant.<br>Va sur la page <a href="offres.html">Offres</a> pour lancer une recherche.</td></tr>`;
-    return;
-  }
+  document.querySelectorAll("th[data-tri]").forEach(th => {
+    if (th.dataset.tri === tri.col) th.setAttribute("aria-sort", tri.sens > 0 ? "ascending" : "descending");
+    else th.removeAttribute("aria-sort");
+  });
   if (!vues.length) {
-    $("lignes").innerHTML = `<tr><td colspan="8" class="vide">Aucun résultat.</td></tr>`;
+    $("lignes").innerHTML = `<tr><td colspan="8" class="vide">Aucune candidature ne correspond${q ? ` à « ${echapper(q)} »` : " à ce filtre"}.</td></tr>`;
     return;
   }
   $("lignes").innerHTML = vues.map(l => `
     <tr data-id="${echapper(l.id)}" tabindex="0">
-      <td><strong>${echapper(l.entreprise)}</strong></td>
-      <td class="poste">${echapper(l.poste)}</td>
-      <td><span class="pastille ${echapper(l.statut)}">${echapper(LIBELLES_STATUT[l.statut] || l.statut)}</span></td>
-      <td class="num">${echapper(l.score)}</td>
-      <td>${echapper(l.salaire)}</td>
-      <td>${dateCourte(l.date_envoi)}</td>
-      <td class="${relanceDue(l) ? "relance-due" : ""}">${l.statut === "envoyee" ? dateCourte(l.relance_le) : ""}</td>
-      <td>${l.url ? `<a href="${echapper(l.url)}" target="_blank" rel="noopener noreferrer" data-lien>↗</a>` : ""}</td>
+      <td data-col="entreprise"><strong>${echapper(l.entreprise)}</strong></td>
+      <td data-col="poste" class="poste">${echapper(l.poste)}</td>
+      <td data-col="statut"><span class="pastille ${echapper(l.statut)}">${echapper(LIBELLES_STATUT[l.statut] || l.statut)}</span></td>
+      <td data-col="score" data-libelle="Score" class="num">${echapper(l.score)}</td>
+      <td data-col="salaire" data-libelle="Salaire">${echapper(l.salaire)}</td>
+      <td data-col="date_envoi" data-libelle="Envoyée le">${dateCourte(l.date_envoi)}</td>
+      <td data-col="relance_le" data-libelle="Relance" class="${relanceDue(l) ? "relance-due" : ""}">${l.statut === "envoyee" ? dateCourte(l.relance_le) : ""}</td>
+      <td data-col="lien">${l.url ? `<a href="${echapper(l.url)}" target="_blank" rel="noopener noreferrer" data-lien aria-label="Ouvrir l'offre ${echapper(l.entreprise)}">${icone("externe")}</a>` : ""}</td>
     </tr>`).join("");
+}
+
+// Aucune ligne : un seul message utile à la place des compteurs, filtres et tableau vides.
+function rendreVide(configFaite) {
+  const vide = !lignes.length;
+  $("contenu-suivi").hidden = vide;
+  $("vide-suivi").innerHTML = !vide ? "" : configFaite
+    ? etatVide({ icone: "suivi", titre: "Aucune candidature pour l'instant",
+        texte: "Dès que Claude te propose des offres, elles apparaissent ici avec leur statut, tes relances et tes lettres.",
+        action: `<a class="bouton primaire" href="offres.html">${icone("recherche")} Chercher des offres</a>` })
+    : etatVide({ icone: "profil", titre: "Ton profil n'est pas encore prêt",
+        texte: "Commence par déposer ton CV : Claude te pose quelques questions, puis cherche des offres pour toi.",
+        action: `<a class="bouton primaire" href="index.html">Créer mon profil ${icone("flecheDroite")}</a>` });
 }
 
 function toutRendre() { compteurs(); boutonsFiltres(); tableau(); }
@@ -94,8 +108,9 @@ async function charger() {
   lignes = d.lignes; statuts = d.statuts; aujourdhui = d.aujourdhui;
   toutRendre();
   const e = await api("/api/etat");
-  if (!e.config_faite) {
-    $("config").innerHTML = `<div class="carte"><strong>Ton profil n'est pas encore prêt.</strong> Commence par la page <a href="index.html">Démarrage</a>.</div>`;
+  rendreVide(e.config_faite);
+  if (!e.config_faite && lignes.length) {
+    $("config").innerHTML = `<p class="bandeau">${icone("alerte")}<span><strong>Ton profil n'est pas encore prêt.</strong> Termine-le sur la page <a href="index.html">Mon profil</a>.</span></p>`;
   }
 }
 
@@ -140,7 +155,7 @@ async function ouvrir(id) {
     try {
       detail = await api(`/api/candidature?dossier=${encodeURIComponent(courant.dossier)}`);
       $("d-fichiers").innerHTML = detail.fichiers.map(f =>
-        `<a class="bouton" href="/fichiers/${encodeURIComponent(detail.dossier)}/${encodeURIComponent(f)}" target="_blank">${echapper(f.endsWith(".pdf") ? "PDF" : "Word")} : ${echapper(f)}</a>`).join(" ");
+        `<a class="bouton discret" href="/fichiers/${encodeURIComponent(detail.dossier)}/${encodeURIComponent(f)}" target="_blank">${echapper(f.endsWith(".pdf") ? "PDF" : "Word")} : ${echapper(f)}</a>`).join(" ");
     } catch (err) {
       detail = { offre: null, reponses: null, lettre: null, fichiers: [] };
       toast(err.message);

@@ -12,11 +12,13 @@
   <header class="barre" id="barre" data-actif="suivi"></header>
   <main>
     <h1>Suivi de mes candidatures</h1>
-    <p class="sous-titre" id="intro">Lu depuis <code>suivi/suivi.csv</code>. Clique sur une ligne pour voir l'offre, les réponses et la lettre.</p>
+    <p class="sous-titre" id="intro">Toutes les offres vues, préparées et envoyées. Clique sur une ligne pour voir l'offre, les réponses et la lettre.</p>
     <div id="config"></div>
+    <div id="vide-suivi"></div>
+    <div id="contenu-suivi">
     <div class="compteurs" id="compteurs"></div>
     <div class="outils-tableau">
-      <input type="search" id="recherche" placeholder="Rechercher une entreprise, un poste…" aria-label="Rechercher">
+      <div class="champ-recherche" data-icone="recherche"><input type="search" id="recherche" placeholder="Entreprise, poste…" aria-label="Rechercher une entreprise ou un poste"></div>
       <div class="filtres" id="filtres" role="group" aria-label="Filtrer par statut"></div>
     </div>
     <div class="tableau-wrap">
@@ -30,11 +32,12 @@
             <th data-tri="salaire">Salaire</th>
             <th data-tri="date_envoi">Envoyée le</th>
             <th data-tri="relance_le">Relance</th>
-            <th>Offre</th>
+            <th><span class="sr-only">Lien vers l'offre</span></th>
           </tr>
         </thead>
         <tbody id="lignes"></tbody>
       </table>
+    </div>
     </div>
   </main>
 
@@ -45,12 +48,12 @@
         <h2 id="d-titre"></h2>
         <div class="meta" id="d-meta"></div>
       </div>
-      <button type="button" id="d-fermer" aria-label="Fermer">✕</button>
+      <button type="button" id="d-fermer" aria-label="Fermer" data-icone="croix"></button>
     </div>
     <div class="actions">
       <label for="d-statut">Statut</label>
       <select id="d-statut"></select>
-      <a id="d-lien" class="bouton" target="_blank" rel="noopener noreferrer">Voir l'offre ↗</a>
+      <a id="d-lien" class="bouton" target="_blank" rel="noopener noreferrer" data-icone="externe">Voir l'offre</a>
       <span id="d-fichiers"></span>
     </div>
     <div class="onglets" role="tablist">
