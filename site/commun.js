@@ -105,12 +105,78 @@ export const LIBELLES_STATUT = {
   shortlist: "Shortlist", ecartee: "Écartée",
 };
 
+// ---------- icônes SVG en ligne (trait, currentColor) ----------
+const TRACES = {
+  recherche: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  horloge: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  coche: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  cocheRond: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/>',
+  croix: '<path d="M6 6l12 12M18 6L6 18"/>',
+  externe: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  relancer: '<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 3.5V8H16"/>',
+  alerte: '<path d="M10.3 4.2 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 17h.01"/>',
+  fichier: '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  depot: '<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/>',
+  euro: '<path d="M17.5 6.5a7 7 0 1 0 0 11"/><path d="M4 10h9M4 14h9"/>',
+  ampoule: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>',
+  etincelle: '<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 16v4M16.5 18h4"/>',
+  bulle: '<path d="M20 15.5a1.5 1.5 0 0 1-1.5 1.5H9l-5 4V5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5z"/>',
+  plume: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l2 2"/>',
+  envoi: '<path d="M21 3 10 14"/><path d="M21 3l-6.5 18-4.5-7-7-4.5z"/>',
+  lieu: '<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  profil: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
+  offres: '<rect x="3.5" y="7" width="17" height="13" rx="1.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12.5h17"/>',
+  suivi: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  dossier: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/>',
+  flecheDroite: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  flecheGauche: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+  lune: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  ecran: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
+  lien: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
+};
+export function icone(nom, classe = "") {
+  return `<svg class="ic ${classe}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${TRACES[nom] || ""}</svg>`;
+}
+export const LOGO = `<svg class="logo-marque" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--accent)"/><path d="M9 22.5V10.5l7 7.2 7-7.2v12" fill="none" stroke="var(--sur-accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+// Les éléments statiques marqués data-icone="nom" reçoivent leur icône au chargement.
+export function poserIcones(racine = document) {
+  racine.querySelectorAll("[data-icone]").forEach(el => {
+    if (!el.querySelector(":scope > svg.ic")) el.insertAdjacentHTML("afterbegin", icone(el.dataset.icone));
+  });
+}
+
+// Bloc « état vide » : une icône, un titre, une phrase, un seul bouton.
+export function etatVide({ icone: ic = "dossier", titre, texte = "", action = "" }) {
+  return `<div class="etat-vide"><div class="etat-vide-icone">${icone(ic)}</div>
+    <h2>${titre}</h2>${texte ? `<p>${texte}</p>` : ""}${action}</div>`;
+}
+
+// ---------- thème : automatique (système), clair ou sombre ----------
+const THEMES = ["auto", "clair", "sombre"];
+const LIB_THEME = { auto: "Thème automatique", clair: "Thème clair", sombre: "Thème sombre" };
+const IC_THEME = { auto: "ecran", clair: "soleil", sombre: "lune" };
+function themeCourant() {
+  try { return localStorage.getItem("mhr-theme") || "auto"; } catch { return "auto"; }
+}
+function appliquerTheme(t) {
+  if (t === "auto") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = t;
+  try { if (t === "auto") localStorage.removeItem("mhr-theme"); else localStorage.setItem("mhr-theme", t); } catch {}
+  const b = document.getElementById("bouton-theme");
+  if (b) {
+    b.innerHTML = icone(IC_THEME[t]);
+    b.setAttribute("aria-label", `${LIB_THEME[t]} (cliquer pour changer)`);
+    b.title = LIB_THEME[t];
+  }
+}
+
 // ---------- barre du haut + état de Claude (partagés par toutes les pages) ----------
 const PAGES = [
-  ["index.html", "demarrage", "Démarrage"],
-  ["entretien.html", "entretien", "Entretien"],
-  ["offres.html", "offres", "Offres"],
-  ["suivi.html", "suivi", "Suivi"],
+  ["index.html", "profil", "Mon profil", "profil"],
+  ["offres.html", "offres", "Offres", "offres"],
+  ["suivi.html", "suivi", "Suivi", "suivi"],
 ];
 const abonnes = [];
 export let etatCourant = null;
@@ -121,32 +187,66 @@ export function surEtat(fn) {
 }
 
 function pastilleClaude(e) {
-  const c = e.claude || {};
-  if (c.tache) {
+  const c = e?.claude || {};
+  let cls, court, aide;
+  if (!e) {
+    cls = "absent"; court = "Site arrêté";
+    aide = "Le site local ne répond plus. Relance Master-HR (icône du Bureau, ou la commande d'installation).";
+  } else if (c.tache) {
     const der = c.tache.progression?.at(-1)?.msg;
-    return `<span class="claude travaille" title="${echapper(c.tache.titre)}"><i></i>Claude travaille : ${echapper(der || c.tache.titre)}${c.file ? ` <small>(+${c.file} en attente)</small>` : ""}</span>`;
+    cls = "travaille"; court = "Claude travaille";
+    aide = `<strong>${echapper(c.tache.titre)}</strong>${der ? `<br>${echapper(der)}` : ""}${c.file ? `<br><small>+${c.file} demande${c.file > 1 ? "s" : ""} en attente</small>` : ""}`;
+    if (der) court += `<span class="claude-detail"> · ${echapper(der)}</span>`;
+  } else if (c.ecoute) {
+    cls = "ok"; court = "Claude est prêt";
+    aide = "Claude est à l'écoute : ce que tu demandes ici lui arrive tout de suite.";
+  } else {
+    cls = "absent"; court = "Claude n'écoute pas";
+    aide = "Relance Master-HR (icône <strong>Master-HR</strong> du Bureau, ou la commande d'installation) et laisse le terminal ouvert pendant qu'il travaille.";
   }
-  if (c.ecoute) return `<span class="claude ok"><i></i>Claude est prêt</span>`;
-  return `<span class="claude absent" title="Relance Master-HR (icône du Bureau ou commande d'installation) et laisse le terminal ouvert."><i></i>Claude n'écoute pas — relance Master-HR</span>`;
+  return `<details class="claude-etat"><summary class="claude ${cls}"><i aria-hidden="true"></i><span class="claude-txt">${court}</span></summary>
+    <div class="claude-aide">${aide}</div></details>`;
+}
+
+let dernierePastille = "";
+function majPastille(e) {
+  const html = pastilleClaude(e);
+  if (html === dernierePastille) return;
+  const zone = document.getElementById("etat-claude");
+  const ouvert = zone.querySelector("details")?.open;
+  zone.innerHTML = html;
+  if (ouvert) zone.querySelector("details").open = true;
+  dernierePastille = html;
 }
 
 export function monterBarre() {
   const barre = document.getElementById("barre");
   if (!barre) return;
   const actif = barre.dataset.actif;
-  barre.innerHTML = `<a class="logo" href="index.html">Master-HR</a>
-    <nav>${PAGES.map(([href, id, lib]) => `<a href="${href}" class="${id === actif ? "actif" : ""}">${lib}</a>`).join("")}</nav>
-    <span id="etat-claude"></span>`;
+  barre.innerHTML = `<div class="barre-int">
+    <a class="logo" href="index.html" aria-label="Master-HR, accueil">${LOGO}<span>Master-HR</span></a>
+    <nav aria-label="Navigation principale">${PAGES.map(([href, id, lib, ic]) =>
+      `<a href="${href}" class="${id === actif ? "actif" : ""}"${id === actif ? ' aria-current="page"' : ""}>${icone(ic)}<span>${lib}</span></a>`).join("")}</nav>
+    <div class="barre-droite"><div id="etat-claude"></div>
+    <button type="button" class="bouton-icone" id="bouton-theme"></button></div></div>`;
+  appliquerTheme(themeCourant());
+  document.getElementById("bouton-theme").addEventListener("click", () =>
+    appliquerTheme(THEMES[(THEMES.indexOf(themeCourant()) + 1) % THEMES.length]));
+  document.addEventListener("click", ev => {
+    const d = document.querySelector(".claude-etat[open]");
+    if (d && !d.contains(ev.target)) d.open = false;
+  });
   const tick = async () => {
     try {
       etatCourant = await api("/api/etat");
-      document.getElementById("etat-claude").innerHTML = pastilleClaude(etatCourant);
+      majPastille(etatCourant);
       abonnes.forEach(fn => fn(etatCourant));
     } catch {
-      document.getElementById("etat-claude").innerHTML = `<span class="claude absent"><i></i>Site arrêté — relance-le depuis Claude</span>`;
+      majPastille(null);
     }
   };
   tick();
   setInterval(tick, 2500);
 }
 monterBarre();
+poserIcones();
