@@ -6,8 +6,10 @@ cartes : tu choisis **Postuler** ou **Passer**. Quand tu postules, il écrit la 
 réponses dans ton style et remplit le formulaire dans ton Chrome.
 **Il ne clique jamais sur « Envoyer » à ta place** : tu relis, tu envoies.
 
-<!-- CAPTURE : ajouter ici une capture ou un GIF des cartes d'offres (docs/apercu.gif) -->
-> 📸 *Aperçu à venir.*
+<p align="center">
+  <img src=".github/apercu.png" alt="La page Offres de Master-HR : une carte d'offre fictive (Lumen Santé, Business Operations Manager, 8/10) avec pourquoi ça colle, ce qu'ils demandent, le risque, et les boutons Passer et Postuler" width="820">
+</p>
+<p align="center"><sub>Une offre fictive : glisse la carte à droite pour postuler, à gauche pour passer.</sub></p>
 
 ---
 
