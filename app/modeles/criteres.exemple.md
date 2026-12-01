@@ -66,6 +66,18 @@ france
 [Entreprise de rêve]
 ```
 
+### Plan de sources (`app/outils/sources.py`)
+<!-- Où chercher, dans l'ordre : Claude lit d'abord la 1re source et ne passe à la suivante que s'il
+     lui faut plus d'offres. Il reprend chaque source là où il s'était arrêté. Réordonne si besoin.
+     Sources connues : wttj, indeed, ats, vc, stationf, apec, service_public. -->
+```sources
+# [Ex. Startup tech visée : WTTJ et les API des boîtes tech d'abord, Indeed pour élargir]
+wttj
+ats
+indeed
+vc
+```
+
 ## 5. Grille de score (/10)
 **Priorités de {{PRENOM}}** (classement de l'entretien, `priorites`) :
 1. [Mission et impact] · 2. [Apprendre et progresser] · 3. [Salaire] · 4. [Télétravail] · 5. [Équipe] · 6. [Stabilité]

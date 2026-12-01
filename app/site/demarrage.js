@@ -88,15 +88,18 @@ const CHECKLIST = [
    "CV et infos à jour : les candidatures WTTJ partent avec ce profil.",
    "https://www.welcometothejungle.com/fr", "Ouvrir WTTJ"],
   ["wttj_prefs", "Tes préférences de recherche WTTJ sont réglées",
-   "Intitulés de poste, niveau, salaire minimum : tes « matchs », que Claude lit en premier, en dépendent.",
+   "Intitulés de poste, niveau, salaire minimum : tes « matchs », que Claude lit, en dépendent.",
    "https://www.welcometothejungle.com/fr/jobs-matches", "Voir mes matchs"],
+  ["indeed", "Tu es connecté(e) à Indeed dans Chrome",
+   "Claude y lit les offres des grands groupes, PME et métiers hors startup, et peut pré-remplir les « Candidatures simplifiées ». Sans connexion, il saute Indeed.",
+   "https://secure.indeed.com/auth", "Se connecter à Indeed"],
 ];
 function cocheChecklist(id) { try { return localStorage.getItem(`mhr-check-${id}`) === "1"; } catch { return false; } }
 function checklist() {
   const faits = CHECKLIST.filter(([id]) => cocheChecklist(id)).length;
   return `<div class="carte checklist"><div class="titre-bloc"><span class="pastille-ic">${icone("liste")}</span>
     <h2>Avant ta première recherche</h2><span class="nb">${faits}/${CHECKLIST.length}</span></div>
-    <p class="sous-titre">Trois réglages que Claude ne peut pas vérifier à ta place.</p>
+    <p class="sous-titre">Quelques réglages que Claude ne peut pas faire à ta place.</p>
     <ul>${CHECKLIST.map(([id, titre, aide, url, lien]) => `<li>
       <label><input type="checkbox" data-check="${id}" ${cocheChecklist(id) ? "checked" : ""}><span><strong>${titre}</strong><small>${aide}</small></span></label>
       <a href="${url}" target="_blank" rel="noopener noreferrer">${lien} ${icone("externe")}</a></li>`).join("")}</ul></div>`;

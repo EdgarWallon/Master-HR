@@ -198,11 +198,25 @@ seuls le CV, les lettres, le LinkedIn et le suivi (candidatures passées) resten
      variantes de récit, angle par type de poste, ce qu'il ne faut jamais dire ;
    - `criteres.md` — critères durs (dont l'**expérience maximale**, aussi dans le bloc
      `experience-max` lu par le scanner), alertes, secteurs / stade, familles de postes,
-     **mots-clés du scanner**, grille /10, exception salaire, rythme, journal ;
+     **mots-clés du scanner**, **plan de sources** (bloc `sources`, voir ci-dessous), grille /10,
+     exception salaire, rythme, journal ;
    - `style_LM.md` — tiré de **ses** lettres : longueur mesurée, structure, tournures signature,
      interdits, checklist, **2 exemples fictifs** (entreprises inventées) écrits dans son style ;
    - `infos.md` — coordonnées (du CV), LinkedIn, préavis, prétentions **affichées** distinctes du
      plancher, autorisation de travail, réponses types.
+   **Plan de sources** (bloc `sources` de `criteres.md`, une source par ligne, la meilleure
+   d'abord) : le choisir d'après le profil, pour lire d'abord là où sont ses offres et dépenser
+   moins de tokens. Sources connues : `wttj`, `indeed`, `ats`, `vc`, `stationf`, `apec`,
+   `service_public` (détail : `python app/outils/sources.py plan`). Repères :
+   | Profil | Ordre |
+   |---|---|
+   | Startup / scale-up tech | wttj, ats, indeed, vc, stationf |
+   | Veut bosser en VC ou dans une startup financée | vc, wttj, ats, stationf, indeed |
+   | Grand groupe, PME, métier non tech, reconversion | indeed, apec, wttj, ats |
+   | Cadre confirmé hors startup | apec, indeed, wttj |
+   | Secteur public | service_public, indeed, apec |
+   Par défaut, `wttj` et `indeed` en tête. 4 à 6 sources suffisent. Un commentaire (`# pourquoi`)
+   explique l'ordre, pour que la personne puisse le corriger.
    **`infos.md` en dernier** : le site considère le profil prêt quand les 4 fichiers existent.
    Si `mes_donnees/setup/reponses.json` contient `"refaire": true`, le retirer une fois les fichiers à jour.
 4. `terminer --resume "Ton profil est prêt. Relis-le quand tu veux (profil.md, criteres.md…). J'affiche 52–56 k€ quand on te demande tes prétentions (corrige dans infos.md si besoin). Coche la checklist sur le site avant ta première recherche."`
@@ -227,15 +241,27 @@ fichiers existants et en notant la date dans les journaux.
 du remplissage) que sur des offres qui ont passé les filtres bon marché. Trois passes, de la
 moins chère à la plus chère :
 
-2. **Sourcing et tri sur la liste seulement** (détail au §6), avec un `progres` par source :
-   - `python app/outils/scanner_ats.py` (API publiques, déjà filtrées par mots-clés, lieux et
-     expérience de `criteres.md`) ;
-   - la page des matchs WTTJ dans Chrome ;
-   - les job boards VC qui `marche` dans `app/sources.json`.
+2. **Sourcing et tri sur la liste seulement, une source après l'autre** (détail au §6) :
+   - `python app/outils/sources.py plan` donne l'**ordre** (plan de sources de la personne) et,
+     pour chaque source, **où reprendre** : page atteinte la dernière fois, ou seulement les
+     offres publiées depuis la dernière visite. Suivre cet ordre ; sauter les sources marquées
+     ‖ (en pause) ou ✗ (pas connecté), et le dire dans le résumé.
+   - Sources avec connexion (`wttj`, `indeed`) : vérifier une fois que la personne est connectée
+     dans Chrome (son nom ou « Mon compte » en haut de page). Sinon :
+     `sources.py noter <source> --connecte non`, passer à la suivante, et le signaler dans le
+     résumé (« connecte-toi à Indeed dans Chrome pour que je puisse le lire »). Ne jamais se
+     connecter à sa place.
+   - **S'arrêter dès qu'il y a ~2 × N candidates** au total : inutile de finir la source, ni
+     de lire les suivantes. La recherche d'après reprendra là.
+   - Après chaque source lue : `python app/outils/sources.py noter <source> --page <page atteinte>
+     --bonnes <candidates gardées ici>` (`--fin` si tu es allé au bout de la liste ; pour un board
+     VC : `noter vc/alven …`). Une source qui donne 0 candidate deux fois de suite passe en pause
+     7 jours toute seule.
+   - Un `progres` par source (« Je lis Indeed : offres des 3 derniers jours »).
    À ce stade, **n'ouvrir aucune page d'offre** : trier sur ce que montre la liste (titre,
    entreprise, salaire, expérience affichée, lieu). Exclure d'office : expérience exigée au-delà
    du maximum de `criteres.md`, salaire max sous le plancher, familles hors cible, entreprises
-   déjà dans `suivi.csv`. Garder ~2 × N candidates.
+   déjà dans `suivi.csv`, entreprises exclues.
 3. **Lecture détaillée limitée** : ouvrir au plus ~**N + 3** offres, en n'extrayant que l'utile
    (missions, profil demandé, salaire, process), pas toute la page. Score sur 10 (grille de
    `criteres.md`) ; regarder l'entreprise en 2–3 minutes max (produit, stade, levée).
@@ -243,7 +269,9 @@ moins chère à la plus chère :
    Mode « boîte d'abord » et exception salaire : voir §6bis.
 3 bis. **Vérifier que la candidature est faisable AVANT de proposer** : regarder où mène le
    bouton Postuler (sans rien remplir). Formulaire WTTJ natif, Ashby, Lever, Greenhouse,
-   Teamtailor, WelcomeKit, Tally → OK. **Création de compte obligatoire (Workday, Taleo,
+   Teamtailor, WelcomeKit, Tally, « Candidature simplifiée » Indeed (personne connectée) → OK.
+   Candidature **uniquement par email** → écarter (raison « candidature par email ») : l'agent ne
+   contacte personne (règle 12). **Création de compte obligatoire (Workday, Taleo,
    SuccessFactors, iCIMS, Google Careers…) → écarter** (raison « création de compte ») : l'agent
    ne crée pas de compte et ces formulaires ne se pré-remplissent pas. Noter l'ATS dans la carte
    (`source`).
@@ -256,7 +284,8 @@ moins chère à la plus chère :
    attentes principales de l'offre ; `risque` = ce qui peut bloquer au screening ;
    `exception_salaire: true` si présentée pour le salaire. Puis :
    `python app/outils/tache.py cartes <id> mes_donnees/offres/cartes_a_proposer.json`
-6. `terminer --resume "3 offres t'attendent. J'en ai lu 41, écarté 38 (surtout : trop senior)."`
+6. `terminer --resume "3 offres t'attendent, trouvées sur WTTJ et Indeed. J'en ai lu 41, écarté 38 (surtout : trop senior)."`
+   Ajouter au résumé les sources sautées et pourquoi (« Indeed : connecte-toi dans Chrome »).
    Fermer les onglets que tu as ouverts.
 
 ### 3.5 `preparer_candidature` — elle a cliqué **Postuler** (`params.id` = id du suivi)
@@ -346,8 +375,10 @@ Pour une demande faite dans le chat, pas de `tache.py` : réponds simplement dan
 - `https://www.welcometothejungle.com/fr/jobs-matches`, lue dans le **Chrome de la personne,
   connectée**. La recherche libre (`/fr/jobs?query=`) n'existe plus, et WTTJ bloque les
   navigateurs automatisés : ne jamais contourner, lire la page comme un humain.
-- Pagination « Next Page », plafonnée à **100 pages** (~1 000 offres). S'arrêter avant si les
-  matchs deviennent hors sujet.
+- Pagination « Next Page », plafonnée à **100 pages** (~1 000 offres). **Reprendre à la page
+  donnée par `sources.py plan`** (pas à la page 1), et s'arrêter dès qu'il y a assez de candidates
+  ou que les matchs deviennent hors sujet ; noter la page atteinte (`noter wttj --page N`).
+  Arrivé à la dernière page : `noter wttj --fin` (la prochaine fois, retour à la page 1).
 - La qualité dépend des **préférences WTTJ** de la personne (mots-clés de poste, niveaux,
   salaire minimum). Si les matchs sont mauvais, le dire dans le résumé.
 - Candidature native WTTJ (bouton Postuler **sans** flèche ↗ de lien externe) : profil et CV
@@ -355,6 +386,29 @@ Pour une demande faite dans le chat, pas de `tache.py` : réponds simplement dan
   déroulantes se choisissent au clic. Attention aux **questions obligatoires** spécifiques à
   l'entreprise, plus bas dans le formulaire. Consentement → la personne.
 - Un bouton Postuler avec flèche ↗ mène à un ATS externe : vérifier lequel (§3.4 étape 3 bis).
+
+### Indeed (Chrome)
+- Lu dans le **Chrome de la personne, connectée** (sinon : source sautée, §3.4 étape 2). Indeed
+  bloque les robots et n'a plus d'API publique : lire la page comme un humain, sans contourner.
+- URL de recherche : `https://fr.indeed.com/jobs?q=<mots>&l=<ville>&sort=date&fromage=<jours>`.
+  `fromage` (1, 3, 7 ou 14) est donné par `sources.py plan` : seulement les offres parues depuis la
+  dernière visite. Une recherche par mot-clé principal de `criteres.md` (2 ou 3 au plus).
+- **Économiser les tokens** : ne pas lire toute la page. Extraire les cartes en JS, champs utiles
+  seulement, et les écrire dans la page pour `get_page_text` (retours JS tronqués, §7) :
+  titre (`h2.jobTitle`), entreprise (`[data-testid="company-name"]`), lieu
+  (`[data-testid="text-location"]`), salaire et date si affichés, lien (`a[data-jk]` →
+  `https://fr.indeed.com/viewjob?jk=<jk>`). Si ces sélecteurs ne marchent plus, regarder une carte
+  avec `read_page`, adapter, et noter le nouveau sélecteur ici.
+- Pagination : bouton « Suivant » (ou `&start=10`, `20`…). 3 à 5 pages par recherche suffisent.
+- « Candidature simplifiée » = formulaire Indeed, dans le compte de la personne : faisable (§7).
+  Sinon le bouton mène au site de l'entreprise : vérifier l'ATS (§3.4 étape 3 bis).
+- Les offres sponsorisées reviennent souvent : le suivi évite de les relire.
+
+### APEC, Choisir le service public (Chrome)
+- Recherche par mots-clés et lieu dans le formulaire du site, **tri par date**. Lire la liste
+  jusqu'aux offres déjà vues (dernière visite donnée par `sources.py plan`), pas au-delà.
+- Candidature APEC : compte APEC de la personne (si elle est connectée) ou lien vers le site de
+  l'entreprise. Création de compte → écarter, comme au §3.4 étape 3 bis.
 
 ### API publiques des ATS (via `app/outils/scanner_ats.py`)
 - Ashby : `https://api.ashbyhq.com/posting-api/job-board/<slug>?includeCompensation=true`
@@ -402,6 +456,10 @@ Des centaines de startups financées, souvent absentes de WTTJ. Liste complète 
 - **Teamtailor** : refuser les cookies optionnels, remplir en JS (setter natif + événements),
   radios par clic sur le label, CV via le champ fichier. Consentement → la personne.
 - **WTTJ natif** : voir §6.
+- **Indeed, « Candidature simplifiée »** : formulaire en plusieurs étapes dans le compte Indeed de
+  la personne (CV de son profil Indeed, ou upload). Remplir étape par étape, avancer avec
+  « Continuer », relire chaque étape. **S'arrêter sur l'écran de vérification**, avant
+  « Déposer ma candidature » : c'est elle qui clique. Questions de l'employeur → `reponses.md`.
 - **WelcomeKit** (formulaires Station F et de nombreuses pages carrières) : le formulaire est dans
   une iframe cross-origin, où ni `find` ni `file_upload` ne marchent. **Astuce** : cliquer
   « Apply now », puis en JS `location.href = document.querySelector('iframe').src` → le
@@ -460,6 +518,7 @@ Si c'est un mot-clé de recherche, mettre à jour le bloc `mots-cles` / `mots-ex
 | `python app/outils/attendre.py` | **En arrière-plan.** Attend une tâche du site, l'affiche, s'arrête. |
 | `python app/outils/tache.py progres / cartes / terminer / erreur / liste` | Rendre compte au site. |
 | `python app/outils/serveur.py` | Le site seul, au premier plan (`--port N`, `--no-browser`). |
+| `python app/outils/sources.py plan / noter` | Ordre des sources de la personne, et où reprendre chacune (page, date de dernière visite). |
 | `python app/outils/scanner_ats.py` | API Ashby / Lever / Greenhouse de `sources*.json`. `--entreprise <slug>`, `--tout`. |
 | `python app/outils/generer_lm.py <lettre.md>` | Lettre → Word (+ PDF si Word ou LibreOffice). Demande `pip install -r app/requirements.txt`. |
 | `python app/outils/lire_docx.py <fichier.docx>` | Texte d'un .docx (sans dépendance). |

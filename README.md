@@ -18,7 +18,8 @@ réponses dans ton style et remplit le formulaire dans ton Chrome.
 **Il te faut seulement :** un abonnement Claude (Pro ou Max), **Google Chrome** avec
 l'extension [Claude in Chrome](https://claude.com/chrome) connectée à ton compte, et un compte
 [Welcome to the Jungle](https://www.welcometothejungle.com/fr) ouvert dans Chrome (CV et
-préférences de recherche remplis).
+préférences de recherche remplis). Si tu as un compte [Indeed](https://fr.indeed.com), connecte-toi
+aussi dans Chrome : Claude y lit les offres hors startups.
 
 **Windows** : ouvre *PowerShell* (touche Windows → tape « PowerShell » → Entrée), colle cette
 ligne et appuie sur Entrée :
@@ -119,7 +120,7 @@ Tout se fait depuis le site : tu n'as normalement jamais besoin d'ouvrir ces dos
 | « Ce site n'est pas autorisé » dans Chrome | L'extension demande ton accord par site : clique sur *Autoriser*. |
 | Le formulaire ne se remplit pas | Certains sites bloquent le remplissage : Claude te donne alors les réponses à copier-coller (dossier *Lettre & réponses*). |
 | Le CV ne s'ajoute pas au formulaire | Certains sites (Workday, Google…) l'interdisent : ajoute-le à la main. |
-| Les offres ne me correspondent pas | Passe-les en disant pourquoi, et vérifie tes préférences sur Welcome to the Jungle. |
+| Les offres ne me correspondent pas | Passe-les en disant pourquoi, et vérifie tes préférences sur Welcome to the Jungle. L'ordre des sites où Claude cherche est dans `mes_donnees/criteres.md` (bloc `sources`) : demande-lui de le changer. |
 | « … n'est pas reconnu » ou « pas encore visible » (Windows) | Ferme PowerShell, rouvre-le et recolle la commande. |
 | `irm` ou `winget` refusé (PC d'entreprise) | Ton PC bloque les installations : installe à la main [Git](https://git-scm.com/downloads), [Python](https://www.python.org/downloads/) et [Claude Code](https://claude.com/claude-code), puis recolle la commande. |
 | Pas de PDF pour la lettre | Il faut Microsoft Word ou LibreOffice. Sinon, Claude colle la lettre en texte. |
