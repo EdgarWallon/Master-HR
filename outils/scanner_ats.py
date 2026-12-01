@@ -87,7 +87,34 @@ def charger_filtres() -> dict[str, list[str]]:
         p = ROOT / "modeles" / "criteres.exemple.md"
         print(f"(criteres.md absent : filtres d'exemple de {p.relative_to(ROOT)})")
     md = p.read_text(encoding="utf-8")
-    return {"mots": bloc(md, "mots-cles"), "exclus": bloc(md, "mots-exclus"), "lieux": bloc(md, "lieux")}
+    xp = [int(x) for x in bloc(md, "experience-max") if x.strip().isdigit()]
+    return {"mots": bloc(md, "mots-cles"), "exclus": bloc(md, "mots-exclus"), "lieux": bloc(md, "lieux"),
+            "experience_max": xp[0] if xp else None}
+
+
+MOTS_NOMBRES = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+                "eight": 8, "ten": 10, "un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4,
+                "cinq": 5, "sept": 7, "huit": 8, "dix": 10}
+_NB = r"(\d{1,2}|" + "|".join(MOTS_NOMBRES) + r")"
+# « 5+ years of experience », « at least 3 years », « 3-5 years' experience »,
+# « 4 ans d'expérience », « minimum 5 ans », « expérience de 3 ans »
+# Le texte est passé par norm() : minuscules, sans accents (« expérience » → « experience »).
+RE_EXPERIENCE = re.compile(
+    r"\b" + _NB + r"\s*(?:\+|\s*(?:-|a|to)\s*\d{1,2})?\s*\+?\s*(?:years?|yrs?|ans|annees)\b"
+    r"(?=[^.\n]{0,40}?\bd?exp)"  # « d’expérience » : l'apostrophe typographique disparaît
+    r"|\bexperience\b[^.\n]{0,25}?\b" + _NB + r"\s*\+?\s*(?:years?|ans|annees)\b")
+
+
+def experience_exigee(texte: str) -> int | None:
+    """Plus petit nombre d'années demandé dans l'annonce (borne basse d'une fourchette), ou None.
+    On prend le minimum des mentions trouvées : mieux vaut garder une offre à tort que l'écarter."""
+    valeurs = []
+    for m in RE_EXPERIENCE.finditer(norm(texte)[:20000]):
+        brut = next(g for g in m.groups() if g)
+        n = int(brut) if brut.isdigit() else MOTS_NOMBRES.get(brut)
+        if n and 1 <= n <= 20:
+            valeurs.append(n)
+    return min(valeurs) if valeurs else None
 
 
 def contient(texte: str, motifs: list[str]) -> str | None:
@@ -202,7 +229,8 @@ def main() -> None:
     else:
         cibles = [(a, s) for a, slugs in charger_sources().items() for s in slugs]
         filtrer = not args.tout
-    filtres = charger_filtres() if filtrer else {"mots": [], "exclus": [], "lieux": []}
+    filtres = charger_filtres() if filtrer else {"mots": [], "exclus": [], "lieux": [], "experience_max": None}
+    trop_xp = 0
 
     vus = commun.lire_suivi()
     ids_vus = {r["id"] for r in vus}
@@ -231,6 +259,10 @@ def main() -> None:
                                          or (o["remote"] and "remote" in filtres["lieux"])):
                 continue
             o["mot_cle"] = mot
+        o["experience_min"] = experience_exigee(o["description"])
+        if filtrer and filtres["experience_max"] and (o["experience_min"] or 0) >= filtres["experience_max"]:
+            trop_xp += 1
+            continue
         gardees.append(o)
     gardees.sort(key=lambda o: o["publiee"], reverse=True)
 
@@ -241,9 +273,12 @@ def main() -> None:
     sortie.write_text(json.dumps(gardees, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print(f"{len(cibles)} job boards interrogés, {total} offres, {len(gardees)} retenues"
-          f"{' après filtres' if filtrer else ''} (hors suivi).")
+          f"{' après filtres' if filtrer else ''} (hors suivi)."
+          + (f" {trop_xp} écartées car elles exigent {filtres['experience_max']} ans d'expérience ou plus."
+             if trop_xp else ""))
     for i, o in enumerate(gardees[: args.max]):
         sal = f" · {o['salaire']}" if o["salaire"] else ""
+        sal += f" · {o['experience_min']}+ ans" if o.get("experience_min") else ""
         print(f"[{i}] {o['entreprise']} — {o['poste']} · {o['lieu'] or '?'}{' (remote)' if o['remote'] else ''}{sal} · {o['publiee']}\n     {o['url']}")
     if len(gardees) > args.max:
         print(f"… et {len(gardees) - args.max} autres dans le fichier.")

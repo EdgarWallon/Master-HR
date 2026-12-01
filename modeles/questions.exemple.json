@@ -31,7 +31,13 @@
           "id": "familles",
           "type": "choix_multiple",
           "label": "Quels types de postes t'intéressent ?",
-          "options": ["Business Operations", "Strategy & Ops / Chief of Staff", "FP&A en startup", "Product", "Autre (préciser)"]
+          "options": [
+            "Business Operations",
+            "Strategy & Ops / Chief of Staff",
+            "FP&A en startup",
+            "Product",
+            "Autre (préciser)"
+          ]
         },
         {
           "id": "familles_autre",
@@ -49,7 +55,11 @@
           "type": "curseur",
           "label": "En dessous de combien (brut annuel fixe) tu ne bouges pas ?",
           "aide": "Ce chiffre ne sera JAMAIS affiché dans un formulaire. Il sert seulement à filtrer.",
-          "min": 25, "max": 150, "pas": 1, "unite": "k€", "defaut": 45
+          "min": 25,
+          "max": 150,
+          "pas": 1,
+          "unite": "k€",
+          "defaut": 45
         },
         {
           "id": "affiche",
@@ -61,7 +71,11 @@
           "id": "seuil_exception",
           "type": "curseur",
           "label": "À partir de quel fixe une offre mérite d'être regardée même si elle colle moins ?",
-          "min": 30, "max": 200, "pas": 1, "unite": "k€", "defaut": 60
+          "min": 30,
+          "max": 200,
+          "pas": 1,
+          "unite": "k€",
+          "defaut": 60
         }
       ]
     },
@@ -78,7 +92,12 @@
           "id": "teletravail",
           "type": "choix",
           "label": "Le télétravail, pour toi ?",
-          "options": ["Indifférent", "Hybride souhaité", "Full remote souhaité", "Je préfère le bureau"]
+          "options": [
+            "Indifférent",
+            "Hybride souhaité",
+            "Full remote souhaité",
+            "Je préfère le bureau"
+          ]
         }
       ]
     },
@@ -90,7 +109,13 @@
           "id": "stade",
           "type": "choix_multiple",
           "label": "Quels stades t'attirent ?",
-          "options": ["Très early (< 15 pers.)", "Seed / série A", "Scale-up (série B+)", "PME établie", "Grand groupe"]
+          "options": [
+            "Très early (< 15 pers.)",
+            "Seed / série A",
+            "Scale-up (série B+)",
+            "PME établie",
+            "Grand groupe"
+          ]
         }
       ]
     },
@@ -98,17 +123,53 @@
       "id": "secteurs",
       "titre": "Secteurs",
       "questions": [
-        { "id": "secteurs_aimes", "type": "texte", "label": "Des secteurs qui te font envie ?" },
-        { "id": "secteurs_exclus", "type": "texte", "label": "Des secteurs où tu ne veux surtout pas aller ?" }
+        {
+          "id": "secteurs_aimes",
+          "type": "texte",
+          "label": "Des secteurs qui te font envie ?"
+        },
+        {
+          "id": "secteurs_exclus",
+          "type": "texte",
+          "label": "Des secteurs où tu ne veux surtout pas aller ?"
+        }
       ]
     },
     {
       "id": "dealbreakers",
       "titre": "Deal-breakers",
       "questions": [
-        { "id": "dealbreakers", "type": "texte_long", "label": "Qu'est-ce qui te ferait refuser une offre, même bien payée ?" },
-        { "id": "contrat", "type": "choix_multiple", "label": "Contrats acceptés", "options": ["CDI", "CDD", "Freelance"] },
-        { "id": "preavis", "type": "texte", "label": "Ton préavis / ta date de disponibilité ?" }
+        {
+          "id": "dealbreakers",
+          "type": "texte_long",
+          "label": "Qu'est-ce qui te ferait refuser une offre, même bien payée ?"
+        },
+        {
+          "id": "experience_max",
+          "type": "curseur",
+          "label": "Une offre qui demande combien d'années d'expérience (ou plus), on passe ?",
+          "aide": "Ex. 4 : les offres « 4+ ans » ou « 5 ans minimum » seront écartées d'office. C'est le premier motif de refus au screening.",
+          "min": 1,
+          "max": 10,
+          "pas": 1,
+          "unite": "ans",
+          "defaut": 4
+        },
+        {
+          "id": "contrat",
+          "type": "choix_multiple",
+          "label": "Contrats acceptés",
+          "options": [
+            "CDI",
+            "CDD",
+            "Freelance"
+          ]
+        },
+        {
+          "id": "preavis",
+          "type": "texte",
+          "label": "Ton préavis / ta date de disponibilité ?"
+        }
       ]
     },
     {
@@ -121,21 +182,33 @@
           "type": "texte_long",
           "label": "Sur ton CV tu parles de [refonte du reporting]. Tu peux me donner un chiffre ? (temps gagné, € économisés, nombre d'utilisateurs…)"
         },
-        { "id": "realisation_autre", "type": "texte_long", "label": "Une réussite qui n'est pas sur ton CV ?" }
+        {
+          "id": "realisation_autre",
+          "type": "texte_long",
+          "label": "Une réussite qui n'est pas sur ton CV ?"
+        }
       ]
     },
     {
       "id": "interdits",
       "titre": "Ce qu'il ne faut pas dire",
       "questions": [
-        { "id": "ne_pas_dire", "type": "texte_long", "label": "Y a-t-il des choses que tu ne veux jamais voir dans une candidature ?" }
+        {
+          "id": "ne_pas_dire",
+          "type": "texte_long",
+          "label": "Y a-t-il des choses que tu ne veux jamais voir dans une candidature ?"
+        }
       ]
     },
     {
       "id": "recit",
       "titre": "Raconter ton changement",
       "questions": [
-        { "id": "reconversion", "type": "texte_long", "label": "Si tu changes de métier : comment l'expliquerais-tu à un ami, en deux phrases ?" }
+        {
+          "id": "reconversion",
+          "type": "texte_long",
+          "label": "Si tu changes de métier : comment l'expliquerais-tu à un ami, en deux phrases ?"
+        }
       ]
     },
     {
@@ -146,9 +219,17 @@
           "id": "langue_defaut",
           "type": "choix",
           "label": "Pour les offres en anglais, tu préfères…",
-          "options": ["Répondre en anglais", "Répondre en français quand c'est une boîte française", "Me demander à chaque fois"]
+          "options": [
+            "Répondre en anglais",
+            "Répondre en français quand c'est une boîte française",
+            "Me demander à chaque fois"
+          ]
         },
-        { "id": "chrome_wttj", "type": "oui_non", "label": "Ton profil Welcome to the Jungle est-il rempli (CV + préférences de recherche) ?" }
+        {
+          "id": "chrome_wttj",
+          "type": "oui_non",
+          "label": "Ton profil Welcome to the Jungle est-il rempli (CV + préférences de recherche) ?"
+        }
       ]
     }
   ]

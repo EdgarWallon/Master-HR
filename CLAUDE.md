@@ -142,6 +142,9 @@ ce fichier : toujours passer par les outils, qui verrouillent le fichier.
    - salaire plancher (curseur) **et** fourchette affichée **et** seuil « exception salaire » ;
    - lieu et télétravail ; taille et stade d'entreprise ; secteurs aimés / exclus ;
    - deal-breakers, contrats acceptés, préavis ;
+   - **l'expérience maximale exigée** à partir de laquelle ne pas postuler (curseur en années :
+     « une offre qui demande X ans ou plus, on passe ») — c'est le premier motif d'échec au
+     screening ;
    - 2 à 4 réalisations du CV dont il manque le chiffre ;
    - ce qu'elle ne veut pas qu'on dise ; comment raconter sa reconversion, le cas échéant ;
    - la langue des candidatures ; si son profil WTTJ est rempli (CV + préférences).
@@ -159,8 +162,9 @@ ce fichier : toujours passer par les outils, qui verrouillent le fichier.
    à respecter, contenu entièrement réécrit) :
    - `profil.md` — source de vérité : parcours, preuves chiffrées, qualités + preuves, histoire et
      variantes de récit, angle par type de poste, ce qu'il ne faut jamais dire ;
-   - `criteres.md` — critères durs, alertes, secteurs / stade, familles de postes, **mots-clés du
-     scanner**, grille /10, exception salaire, rythme, journal ;
+   - `criteres.md` — critères durs (dont l'**expérience maximale**, aussi dans le bloc
+     `experience-max` lu par le scanner), alertes, secteurs / stade, familles de postes,
+     **mots-clés du scanner**, grille /10, exception salaire, rythme, journal ;
    - `style_LM.md` — tiré de **ses** lettres : longueur mesurée, structure, tournures signature,
      interdits, checklist, **2 exemples fictifs** (entreprises inventées) écrits dans son style ;
    - `infos.md` — coordonnées (du CV), LinkedIn, préavis, prétentions **affichées** distinctes du
@@ -180,14 +184,30 @@ fichiers existants et en notant la date dans les journaux.
    `suivi.csv` (`raison` commençant par « Passée par toi ») : en tirer des leçons. Si une raison
    revient, l'ajouter au journal de `criteres.md` avec la date. `params.consigne` = une envie
    pour cette recherche seulement.
-2. **Sourcing** (détail au §6), avec un `progres` par source :
-   - `python outils/scanner_ats.py` (API publiques, filtrées par `criteres.md`) ;
+**Principe : filtre économe.** Ne dépenser de la lecture détaillée (et plus tard des lettres et
+du remplissage) que sur des offres qui ont passé les filtres bon marché. Trois passes, de la
+moins chère à la plus chère :
+
+2. **Sourcing et tri sur la liste seulement** (détail au §6), avec un `progres` par source :
+   - `python outils/scanner_ats.py` (API publiques, déjà filtrées par mots-clés, lieux et
+     expérience de `criteres.md`) ;
    - la page des matchs WTTJ dans Chrome ;
    - les job boards VC qui `marche` dans `sources.json`.
-3. **Lecture complète et score sur 10** des offres prometteuses (grille de `criteres.md`) :
-   toute la description, l'entreprise en 5 minutes max (produit, stade, levée, actualité).
+   À ce stade, **n'ouvrir aucune page d'offre** : trier sur ce que montre la liste (titre,
+   entreprise, salaire, expérience affichée, lieu). Exclure d'office : expérience exigée au-delà
+   du maximum de `criteres.md`, salaire max sous le plancher, familles hors cible, entreprises
+   déjà dans `suivi.csv`. Garder ~2 × N candidates.
+3. **Lecture détaillée limitée** : ouvrir au plus ~**N + 3** offres, en n'extrayant que l'utile
+   (missions, profil demandé, salaire, process), pas toute la page. Score sur 10 (grille de
+   `criteres.md`) ; regarder l'entreprise en 2–3 minutes max (produit, stade, levée).
    Chaque offre lue et écartée → `suivi.py ajouter … --statut ecartee --raison "…"`.
    Mode « boîte d'abord » et exception salaire : voir §6bis.
+3 bis. **Vérifier que la candidature est faisable AVANT de proposer** : regarder où mène le
+   bouton Postuler (sans rien remplir). Formulaire WTTJ natif, Ashby, Lever, Greenhouse,
+   Teamtailor, WelcomeKit, Tally → OK. **Création de compte obligatoire (Workday, Taleo,
+   SuccessFactors, iCIMS, Google Careers…) → écarter** (raison « création de compte ») : l'agent
+   ne crée pas de compte et ces formulaires ne se pré-remplissent pas. Noter l'ATS dans la carte
+   (`source`).
 4. Garder les **N meilleures** (une par entreprise, jamais une offre déjà dans le suivi).
    Mieux vaut moins que des offres moyennes : s'il n'y en a que 2 bonnes, en proposer 2 et le
    dire dans le résumé.
@@ -290,8 +310,11 @@ Pour une demande faite dans le chat, pas de `tache.py` : réponds simplement dan
   matchs deviennent hors sujet.
 - La qualité dépend des **préférences WTTJ** de la personne (mots-clés de poste, niveaux,
   salaire minimum). Si les matchs sont mauvais, le dire dans le résumé.
-- Candidature native WTTJ : profil et CV déjà pré-remplis. La lettre va dans le textarea
-  `coverLetter`. Attention aux **questions obligatoires** spécifiques à l'entreprise, plus bas.
+- Candidature native WTTJ (bouton Postuler **sans** flèche ↗ de lien externe) : profil et CV
+  WTTJ déjà joints, rien à uploader. La lettre va dans le textarea `coverLetter` ; les listes
+  déroulantes se choisissent au clic. Attention aux **questions obligatoires** spécifiques à
+  l'entreprise, plus bas dans le formulaire. Consentement → la personne.
+- Un bouton Postuler avec flèche ↗ mène à un ATS externe : vérifier lequel (§3.4 étape 3 bis).
 
 ### API publiques des ATS (via `outils/scanner_ats.py`)
 - Ashby : `https://api.ashbyhq.com/posting-api/job-board/<slug>?includeCompensation=true`
@@ -303,9 +326,17 @@ Pour une demande faite dans le chat, pas de `tache.py` : réponds simplement dan
 - `python outils/scanner_ats.py --entreprise <slug>` liste **toutes** les offres d'une boîte.
 
 ### Job boards de fonds VC (Chrome)
-- **Consider** : `jobs.sequoiacap.com`, `jobs.alven.co` — filtre Location dans l'interface.
-- **Getro** : `jobs.accel.com` — ville via le champ Location, mot-clé via `?q=`. **Ne pas tout
-  charger d'un coup** : l'onglet gèle.
+Des centaines de startups financées, souvent absentes de WTTJ. Liste complète et statut dans
+`sources.json` (champ `job_boards`). Les deux plateformes :
+- **Consider** (`jobs.alven.co`, `jobs.sequoiacap.com`, `careers.balderton.com`,
+  `jobs.newfundcap.com`) : lire la page en scrollant, relever les liens « Apply », filtrer la ville
+  dans le texte (ou par l'URL : `?locations=Paris%2C%20France` chez Sequoia). Alven est la
+  meilleure source pour la France.
+- **Getro** (`jobs.accel.com`) : ville via le champ Location de l'interface, mot-clé via `?q=`.
+  **Ne pas tout charger d'un coup** : l'onglet gèle. Méfiance : des offres y sont parfois mal
+  attribuées à une autre entreprise du portefeuille ; vérifier sur la page de l'offre.
+- Un board marqué `a_tester` : l'essayer une fois, puis noter le résultat (`marche` /
+  `ne_marche_plus`) dans `sources.local.json`.
 - Le statut de chaque source (`marche` / `ne_marche_plus`) est tenu dans `sources.json`.
   Quand une source casse ou qu'une nouvelle marche, mettre à jour `sources.local.json`.
 
@@ -331,10 +362,22 @@ Pour une demande faite dans le chat, pas de `tache.py` : réponds simplement dan
 - **Teamtailor** : refuser les cookies optionnels, remplir en JS (setter natif + événements),
   radios par clic sur le label, CV via le champ fichier. Consentement → la personne.
 - **WTTJ natif** : voir §6.
-- **WelcomeKit** (iframe cross-origin) : ni `find` ni `file_upload` ; remplir par clic + frappe.
-  Le CV est à joindre par la personne.
-- **Google Careers, Workday, Taleo** : création de profil obligatoire → c'est la personne qui le
-  fait. Le champ CV n'est pas accessible à l'upload automatique.
+- **WelcomeKit** (formulaires Station F et de nombreuses pages carrières) : le formulaire est dans
+  une iframe cross-origin, où ni `find` ni `file_upload` ne marchent. **Astuce** : cliquer
+  « Apply now », puis en JS `location.href = document.querySelector('iframe').src` → le
+  formulaire welcomekit.co s'ouvre dans l'onglet lui-même. Là, remplissage JS (champs
+  `candidate[profile_attributes][…]`, lettre dans `candidate[cover_letter]`) et CV via
+  `file_upload` sur `candidate[resume]` fonctionnent. Photo obligatoire, consentement, reCAPTCHA
+  → la personne.
+- **Tally** (formulaires `tally.so`) : simples champs HTML, se pré-remplissent entièrement
+  (`find` + `form_input`, ou setter natif). CV via `file_upload` sur le champ fichier.
+- **Workday, Taleo, SuccessFactors, iCIMS, Google Careers** : création de compte obligatoire.
+  **Écarter ces offres dès la recherche** (§3.4 étape 3 bis), sauf si la personne demande
+  explicitement à postuler : alors elle crée le compte et joint le CV, l'agent prépare les
+  réponses à copier.
+- **Un onglet par formulaire.** Ne jamais naviguer ailleurs dans un onglet déjà pré-rempli : ça
+  efface tout ce qui a été saisi. Pour lire autre chose (offre, autre candidature), ouvrir un
+  nouvel onglet.
 - **Claude in Chrome** :
   - Les retours JS sont tronqués vers 1 000 caractères. Pour lire beaucoup de texte, l'écrire
     dans `document.body` puis appeler `get_page_text`.

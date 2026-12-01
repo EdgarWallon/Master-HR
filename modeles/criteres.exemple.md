@@ -11,7 +11,7 @@
 | Salaire plancher | [45 k€ brut annuel **fixe**, hors variable]. Max affiché < plancher → exclu. Non affiché → gardé, signalé. |
 | Langues | [Pas de poste exigeant l'allemand] |
 | Secteurs exclus | [Tabac, armement, …] |
-| Expérience | [Ne pas viser les postes qui exigent 6+ ans] |
+| Expérience maximale exigée | [Ne pas postuler si l'offre exige **4 ans ou plus**] (aussi dans le bloc `experience-max` ci-dessous, lu par le scanner) |
 | Doublon | Offre déjà dans `suivi/suivi.csv` → ignorée. |
 
 ## 2. Signaux d'alerte (à peser, pas éliminatoires)
@@ -44,6 +44,10 @@ end-of-study
 stage
 alternance
 senior staff
+```
+```experience-max
+# offres exigeant ce nombre d'années ou plus : écartées par le scanner
+4
 ```
 ```lieux
 paris

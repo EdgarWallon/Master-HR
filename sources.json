@@ -1,5 +1,5 @@
 {
-  "_doc": "Liste de départ des sources d'offres. Pour ajouter TES boîtes sans toucher ce fichier, crée sources.local.json (ignoré par git) avec la même structure : ses listes s'ajoutent à celles-ci. Le slug est la partie de l'URL du job board : jobs.ashbyhq.com/<slug>, jobs.lever.co/<slug>, boards.greenhouse.io/<slug>. Un slug qui ne répond pas est simplement signalé et ignoré.",
+  "_doc": "Liste de départ des sources d'offres. Pour ajouter TES boîtes sans toucher ce fichier, crée sources.local.json (ignoré par git) avec la même structure : ses listes s'ajoutent à celles-ci. Le slug est la partie de l'URL du job board : jobs.ashbyhq.com/<slug>, jobs.lever.co/<slug>, boards.greenhouse.io/<slug>. Un slug qui ne répond pas est simplement signalé et ignoré. Statuts des job_boards : marche, a_tester (l'essayer une fois puis noter le résultat), ne_marche_plus.",
   "ats": {
     "ashby": [
       "photoroom",
@@ -48,31 +48,73 @@
       "nom": "Welcome to the Jungle — mes matchs",
       "url": "https://www.welcometothejungle.com/fr/jobs-matches",
       "statut": "marche",
-      "methode": "Chrome connecté de la personne. Pagination « Next Page », 100 pages max."
-    },
-    {
-      "nom": "Sequoia (Consider)",
-      "url": "https://jobs.sequoiacap.com/jobs",
-      "statut": "marche",
-      "methode": "Chrome. Filtre Location dans l'interface."
+      "methode": "Chrome connecté de la personne. Tri sur la liste d'abord (titre, salaire, expérience), pagination « Next Page », 100 pages max."
     },
     {
       "nom": "Alven (Consider)",
       "url": "https://jobs.alven.co/jobs",
       "statut": "marche",
-      "methode": "Chrome. Portefeuille surtout français."
+      "methode": "Meilleure source VC pour la France. Scroller, relever les liens « Apply », filtrer Paris / France dans le texte."
+    },
+    {
+      "nom": "Sequoia (Consider)",
+      "url": "https://jobs.sequoiacap.com/jobs?locations=Paris%2C%20France",
+      "statut": "marche",
+      "methode": "~125 offres à Paris, filtre de ville dans l'URL."
     },
     {
       "nom": "Accel (Getro)",
       "url": "https://jobs.accel.com/jobs",
       "statut": "marche",
-      "methode": "Chrome. Ville via le champ Location, mot-clé via ?q=. Ne pas tout charger : l'onglet gèle."
+      "methode": "~400 offres à Paris. Ville via le champ Location, mot-clé via ?q=. Ne pas tout charger : l'onglet gèle. Certaines offres sont attribuées à la mauvaise entreprise : vérifier."
+    },
+    {
+      "nom": "Balderton (Consider)",
+      "url": "https://careers.balderton.com/jobs",
+      "statut": "marche",
+      "methode": "Surtout hors de France : filtrer la ville."
+    },
+    {
+      "nom": "Newfund (Consider)",
+      "url": "https://jobs.newfundcap.com/jobs",
+      "statut": "marche",
+      "methode": "Peu d'offres."
     },
     {
       "nom": "Station F",
       "url": "https://jobs.stationf.co/search",
       "statut": "marche",
-      "methode": "Chrome, lecture normale de la page. Peu de postes business seniors."
+      "methode": "Chrome, lecture normale. Formulaires WelcomeKit (astuce de l'iframe, CLAUDE.md §7)."
+    },
+    {
+      "nom": "Notion Capital",
+      "url": "https://jobs.notion.vc/jobs",
+      "statut": "a_tester",
+      "methode": "Non testé."
+    },
+    {
+      "nom": "Index Ventures",
+      "url": "https://www.indexventures.com/startup-jobs",
+      "statut": "a_tester",
+      "methode": "Non testé."
+    },
+    {
+      "nom": "Point Nine",
+      "url": "https://jobs.pointnine.com/jobs",
+      "statut": "a_tester",
+      "methode": "Non testé."
+    },
+    {
+      "nom": "Elaia",
+      "url": "https://jobs.elaia.com",
+      "statut": "ne_marche_plus",
+      "methode": "Testé : inutilisable."
+    },
+    {
+      "nom": "Kima Ventures",
+      "url": "https://jobs.kimaventures.com",
+      "statut": "ne_marche_plus",
+      "methode": "Testé : inutilisable."
     },
     {
       "nom": "WTTJ recherche libre (/fr/jobs?query=)",
