@@ -141,6 +141,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({
                 "etape": etape(),
                 "demarre": DEMARRE,
+                "racine": str(ROOT),
                 "claude": {**commun.etat_ecoute(), "tache": en_cours,
                            "file": sum(t["statut"] == "en_attente" for t in taches)},
                 "config_faite": all((ROOT / f).is_file() for f in FICHIERS_PERSO),

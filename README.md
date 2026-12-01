@@ -11,37 +11,39 @@ réponses dans ton style et remplit le formulaire dans ton Chrome.
 
 ---
 
-## Avant de commencer (une seule fois)
+## Installation : une seule commande
 
-Il te faut :
+**Il te faut seulement :** un abonnement Claude (Pro ou Max), **Google Chrome** avec
+l'extension [Claude in Chrome](https://claude.com/chrome) connectée à ton compte, et un compte
+[Welcome to the Jungle](https://www.welcometothejungle.com/fr) ouvert dans Chrome (CV et
+préférences de recherche remplis).
 
-1. **Claude Desktop** avec un abonnement Claude (Pro ou Max) → [claude.com/download](https://claude.com/download)
-2. **L'extension Claude in Chrome**, connectée à ton compte Claude → [claude.com/chrome](https://claude.com/chrome)
-3. **Python** (version 3.10 ou plus) → [python.org/downloads](https://www.python.org/downloads/)
-   *Sur Windows, coche bien « Add Python to PATH » pendant l'installation.*
-4. **Git** → [git-scm.com/downloads](https://git-scm.com/downloads)
-5. Un compte **Welcome to the Jungle**, connecté dans Chrome, avec ton CV et tes préférences de
-   recherche remplis. C'est la principale source d'offres.
-
-## Installation : 4 étapes
-
-**1. Télécharge le projet.** Ouvre un terminal (sur Windows : *PowerShell*) et tape :
-```
-git clone https://github.com/EdgarPrimeo/Master-HR.git
+**Windows** : ouvre *PowerShell* (touche Windows → tape « PowerShell » → Entrée), colle cette
+ligne et appuie sur Entrée :
+```powershell
+irm https://raw.githubusercontent.com/EdgarPrimeo/Master-HR/main/installer.ps1 | iex
 ```
 
-**2. Ouvre le dossier `Master-HR` dans Claude Desktop** (onglet *Code* → choisir un dossier).
+**Mac** : ouvre *Terminal*, colle cette ligne et appuie sur Entrée :
+```bash
+curl -fsSL https://raw.githubusercontent.com/EdgarPrimeo/Master-HR/main/installer.sh | bash
+```
 
-**3. Active Claude in Chrome (une seule fois).** Dans la fenêtre Claude, tape `/chrome` et
-choisis **« Enabled by default »**. Sans ça, Claude ne peut ni lire tes offres WTTJ ni remplir
-les formulaires.
+C'est tout. La commande installe ce qui manque (Git, Python, Claude Code), télécharge
+Master-HR dans *Documents* (Windows) ou ton dossier personnel (Mac), puis lance Claude avec
+Chrome activé. Le site **http://localhost:8765** s'ouvre dans ton navigateur :
+**tout se passe là-bas**. Laisse simplement le terminal ouvert, c'est lui qui travaille.
 
-**4. Écris « C'est parti » dans Claude.**
-Le site Master-HR s'ouvre dans ton navigateur (http://localhost:8765). **Tout se passe là-bas.**
-Laisse simplement la fenêtre Claude ouverte en arrière-plan : c'est elle qui travaille.
+> **La première fois**, Claude te demande de te connecter à ton compte Claude, puis
+> d'autoriser certaines actions (lancer un script du projet, ouvrir une page dans Chrome…).
+> Accepte celles qui concernent ce projet. Si la commande te dit de fermer et rouvrir le
+> terminal (Windows vient d'installer un outil), fais-le et recolle la même ligne.
 
-> La première fois, Claude Code te demande peut-être d'autoriser certaines actions (lancer un
-> script Python, ouvrir une page dans Chrome…). Accepte celles qui concernent ce projet.
+### Les fois suivantes
+
+**Windows** : double-clique sur l'icône **Master-HR** que l'installation a créée sur ton Bureau.
+**Mac** : recolle la même commande.
+Dans les deux cas, Master-HR se met à jour puis tout se relance.
 
 ---
 
@@ -69,7 +71,7 @@ qu'il reste à faire (case à cocher, CAPTCHA…). Tu relis, tu cliques sur *Env
 **⑤ Suivi.** La page *Suivi* liste toutes tes candidatures, avec les relances à faire et le
 détail de chacune (offre, réponses, lettre). Tu y notes un entretien obtenu ou un refus.
 
-Tu peux aussi parler à Claude directement dans la fenêtre : « Trouve-moi 2 offres en fintech »,
+Tu peux aussi parler à Claude directement dans le terminal : « Trouve-moi 2 offres en fintech »,
 « La lettre pour Fluxo est trop formelle », « Plus jamais de postes dans l'audit »…
 
 ---
@@ -96,16 +98,17 @@ Tu peux aussi parler à Claude directement dans la fenêtre : « Trouve-moi 2 of
 
 | Le problème | La solution |
 |---|---|
-| Le site affiche « Claude n'écoute pas » | Dans Claude Desktop, ouvre le projet et écris « C'est parti ». Garde la fenêtre ouverte. |
+| Le site affiche « Claude n'écoute pas » | Le terminal Claude a été fermé : recolle la commande d'installation (ou écris « C'est parti » dans Claude). |
 | Le site ne s'ouvre pas | Va sur http://localhost:8765. Sinon, dis à Claude « Ouvre le site ». |
-| « Chrome n'est pas connecté » | Tape `/chrome` dans Claude et choisis « Enabled by default » (à faire une fois). Vérifie aussi que l'icône Claude est connectée dans Chrome, avec le même compte. Puis *Réessayer* sur le site. |
-| Un bouton du site répond « Action inconnue » | Le site tourne avec une ancienne version (après une mise à jour). Ferme la session Claude et rouvre-la : le site redémarre tout seul. |
+| « Chrome n'est pas connecté » | Vérifie que Chrome est ouvert et que l'icône Claude de l'extension est connectée, avec le même compte. Puis *Réessayer* sur le site. Si tu as lancé Claude sans la commande : tape `/chrome` dans Claude. |
+| Un bouton du site répond « Action inconnue » | Le site tourne avec une ancienne version. Ferme le terminal et recolle la commande : le site redémarre tout seul. |
 | « Ce site n'est pas autorisé » dans Chrome | L'extension demande ton accord par site : clique sur *Autoriser*. |
 | Le formulaire ne se remplit pas | Certains sites bloquent le remplissage : Claude te donne alors les réponses à copier-coller (dossier *Lettre & réponses*). |
 | Le CV ne s'ajoute pas au formulaire | Certains sites (Workday, Google…) l'interdisent : ajoute-le à la main. |
 | Les offres ne me correspondent pas | Passe-les en disant pourquoi, et vérifie tes préférences sur Welcome to the Jungle. |
-| `python` n'est pas reconnu (Windows) | Réinstalle Python en cochant « Add Python to PATH ». |
-| Pas de PDF pour la lettre | Il faut Microsoft Word ou LibreOffice, et `pip install -r requirements.txt`. Sinon, Claude colle la lettre en texte. |
+| « … n'est pas reconnu » ou « pas encore visible » (Windows) | Ferme PowerShell, rouvre-le et recolle la commande. |
+| `irm` ou `winget` refusé (PC d'entreprise) | Ton PC bloque les installations : installe à la main [Git](https://git-scm.com/downloads), [Python](https://www.python.org/downloads/) et [Claude Code](https://claude.com/claude-code), puis recolle la commande. |
+| Pas de PDF pour la lettre | Il faut Microsoft Word ou LibreOffice. Sinon, Claude colle la lettre en texte. |
 | Je veux tout recommencer | Supprime `profil.md`, `criteres.md`, `style_LM.md`, `infos.md` et le dossier `setup/`, puis recharge le site. |
 
 ---
@@ -117,6 +120,7 @@ Tu peux aussi parler à Claude directement dans la fenêtre : « Trouve-moi 2 of
 - `site/` + `outils/serveur.py` : le site local (Python standard, aucune dépendance).
 - Le site dépose des demandes dans `etat/taches.json` ; Claude, à l'écoute via
   `outils/attendre.py`, les traite et rend compte avec `outils/tache.py`.
+- `installer.ps1` / `installer.sh` : installation et lancement (`claude --chrome "C'est parti"`).
 - `.claude/settings.json` : au démarrage de la session, lance le site (`outils/demarrer.py`).
 - `outils/scanner_ats.py` : API publiques Ashby / Lever / Greenhouse ; boîtes de départ dans
   `sources.json`, les tiennes dans `sources.local.json` (privé).

@@ -255,7 +255,7 @@ pré-rempli le formulaire.
 
 ### 3.6 Poser une question pendant une tâche
 Tu ne peux pas attendre une réponse sur le site. Donc :
-- Pose la question **dans le chat** (elle est dans Claude Desktop), et en parallèle
+- Pose la question **dans le chat** (le terminal ou l'app Claude où tu tournes), et en parallèle
   `progres <id> "J'ai une question pour toi dans Claude : …"` pour qu'elle la voie sur le site.
 - Attends sa réponse dans le chat avant de pré-remplir la partie concernée. Ne relance pas
   `attendre.py` tant que la tâche n'est pas finie.

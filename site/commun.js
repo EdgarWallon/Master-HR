@@ -127,7 +127,7 @@ function pastilleClaude(e) {
     return `<span class="claude travaille" title="${echapper(c.tache.titre)}"><i></i>Claude travaille : ${echapper(der || c.tache.titre)}${c.file ? ` <small>(+${c.file} en attente)</small>` : ""}</span>`;
   }
   if (c.ecoute) return `<span class="claude ok"><i></i>Claude est prêt</span>`;
-  return `<span class="claude absent" title="Dans Claude Desktop, ouvre ce projet et écris « C'est parti ». Laisse la fenêtre ouverte."><i></i>Claude n'écoute pas — écris « C'est parti » dans Claude</span>`;
+  return `<span class="claude absent" title="Relance Master-HR (icône du Bureau ou commande d'installation) et laisse le terminal ouvert."><i></i>Claude n'écoute pas — relance Master-HR</span>`;
 }
 
 export function monterBarre() {

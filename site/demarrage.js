@@ -67,7 +67,7 @@ function vueAttente(titre, texte, tache, etat) {
   const absent = !etat.claude?.ecoute && !etat.claude?.tache;
   app.innerHTML = `<div class="carte attente">
     <div class="roue"></div><h1>${titre}</h1><p class="sous-titre" style="margin:8px auto 0">${texte}</p>
-    ${absent ? `<p class="bandeau" style="margin-top:18px">Claude n'est pas à l'écoute. Dans Claude Desktop, ouvre ce projet et écris <strong>« C'est parti »</strong>. Laisse la fenêtre ouverte pendant qu'il travaille.</p>` : ""}
+    ${absent ? `<p class="bandeau" style="margin-top:18px">Claude n'est pas à l'écoute. Relance Master-HR (icône <strong>Master-HR</strong> du Bureau, ou la commande d'installation) et laisse le terminal ouvert pendant qu'il travaille.</p>` : ""}
     ${journal(tache)}</div>`;
 }
 

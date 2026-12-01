@@ -82,7 +82,9 @@ def main() -> None:
     activer_hook_git()
     etat = etat_site()
     relance, perime = False, False
-    if etat and code_modifie_depuis(etat.get("demarre", 0)):
+    autre_dossier = etat is not None and etat.get("racine") != str(commun.ROOT)
+    if etat and (autre_dossier or code_modifie_depuis(etat.get("demarre", 0))):
+        # serveur d'une autre copie du projet, ou lancé avant une mise à jour : on relance le nôtre
         arreter_serveur()  # serveur lancé avant une mise à jour : on le relance avec le nouveau code
         if site_actif():
             perime = True  # très ancien serveur, sans /api/arreter
