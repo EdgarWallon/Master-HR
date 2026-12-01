@@ -1,7 +1,7 @@
 # Profil de {{PRENOM}} {{NOM}}
 
 > **Source de vérité** pour tout ce que l'agent écrit sur {{PRENOM}}. Rien d'autre n'est affirmable.
-> Les chiffres viennent du CV (`mon_dossier/…`) ou des réponses de l'entretien (`setup/reponses.json`).
+> Les chiffres viennent du CV (`mes_donnees/mon_dossier/…`) ou des réponses de l'entretien (`mes_donnees/setup/reponses.json`).
 > En cas de conflit entre une ancienne lettre et le CV, **le CV gagne**.
 > Sections marquées ⏳ = à compléter avec {{PRENOM}}.
 >

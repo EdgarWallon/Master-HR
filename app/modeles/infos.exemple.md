@@ -14,7 +14,7 @@
 | Ville | [Paris] |
 | Adresse postale | laisser vide (optionnel) |
 | Photo | laisser vide (optionnel) |
-| CV | [`mon_dossier/CV Alex EXEMPLE.pdf`] |
+| CV | [`mes_donnees/mon_dossier/CV Alex EXEMPLE.pdf`] |
 | LinkedIn | [https://www.linkedin.com/in/exemple/] |
 | GitHub / portfolio | [aucun — laisser vide] |
 | Disponibilité / préavis | [3 mois] — FR : « [Disponible sous 3 mois] » / EN : « [Available within three months] » |

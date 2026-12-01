@@ -2,12 +2,12 @@
 Empêche de commiter une donnée personnelle. Lancé par le hook .githooks/pre-commit,
 ou à la main :
 
-    python outils/verifier_confidentialite.py            # fichiers indexés (git add)
-    python outils/verifier_confidentialite.py --tout     # tous les fichiers suivis par git
+    python app/outils/verifier_confidentialite.py        # fichiers indexés (git add)
+    python app/outils/verifier_confidentialite.py --tout # tous les fichiers suivis par git
 
 Trois contrôles :
-  1. chemins interdits (mon_dossier/, profil.md, suivi/, candidatures/, *.pdf, *.docx…) ;
-  2. vos propres coordonnées, lues dans infos.md (nom complet, email, téléphone) ;
+  1. chemins interdits (mes_donnees/, et les anciens emplacements mon_dossier/, profil.md, suivi/…, *.pdf, *.docx…) ;
+  2. vos propres coordonnées, lues dans mes_donnees/infos.md (nom complet, email, téléphone) ;
   3. tout numéro de téléphone ou email qui ressemble à un vrai (hors exemples fictifs).
 Code de sortie 1 si quelque chose est bloqué.
 """
@@ -19,14 +19,15 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-AUTORISES = {"mon_dossier/LISEZMOI.md", "setup/.gitkeep", "suivi/.gitkeep",
-             "candidatures/.gitkeep", "offres/.gitkeep"}
+AUTORISES = {"mes_donnees/LISEZMOI.md"}
 INTERDITS = [
+    "mes_donnees/*",
+    # anciens emplacements (avant décembre 2026), au cas où des données y traîneraient encore
     "mon_dossier/*", "profil.md", "criteres.md", "style_LM.md", "infos.md", "sources.local.json",
     "setup/*", "suivi/*", "candidatures/*", "offres/*", "etat/*", ".claude/settings.local.json",
     "*.pdf", "*.docx", "*.doc", "*.odt",
@@ -52,7 +53,9 @@ def contenu_indexe(chemin: str, indexe: bool) -> str:
 
 
 def mes_coordonnees() -> list[str]:
-    p = ROOT / "infos.md"
+    p = ROOT / "mes_donnees" / "infos.md"
+    if not p.is_file():
+        p = ROOT / "infos.md"
     if not p.is_file():
         return []
     valeurs, prenom, nom = [], "", ""

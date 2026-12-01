@@ -1,15 +1,15 @@
 """
 Scanne les API PUBLIQUES et documentées des job boards Ashby, Lever et Greenhouse.
 
-    python outils/scanner_ats.py                     # toutes les boîtes de sources*.json, filtrées
-    python outils/scanner_ats.py --tout              # sans filtre mots-clés / lieux
-    python outils/scanner_ats.py --entreprise photoroom   # toutes les offres d'une boîte (mode « boîte d'abord »)
-    python outils/scanner_ats.py --entreprise photoroom --ats ashby
+    python app/outils/scanner_ats.py                 # toutes les boîtes de sources*.json, filtrées
+    python app/outils/scanner_ats.py --tout          # sans filtre mots-clés / lieux
+    python app/outils/scanner_ats.py --entreprise photoroom   # toutes les offres d'une boîte (mode « boîte d'abord »)
+    python app/outils/scanner_ats.py --entreprise photoroom --ats ashby
 
 Filtres lus dans criteres.md (blocs ```mots-cles```, ```mots-exclus```, ```lieux```, ```experience-max```,
 ```entreprises-exclues``` ; les ```entreprises-reve``` passent en tête de liste).
-Sortie : offres/ats_AAAA-MM-JJ.json (avec descriptions complètes) + résumé à l'écran.
-Les offres déjà présentes dans suivi/suivi.csv (même id ou même URL) sont marquées et retirées.
+Sortie : mes_donnees/offres/ats_AAAA-MM-JJ.json (avec descriptions complètes) + résumé à l'écran.
+Les offres déjà présentes dans mes_donnees/suivi/suivi.csv (même id ou même URL) sont marquées et retirées.
 Aucune dépendance : bibliothèque standard uniquement.
 """
 from __future__ import annotations
@@ -64,8 +64,7 @@ def get_json(url: str):
 
 def charger_sources() -> dict[str, list[str]]:
     ats: dict[str, list[str]] = {k: [] for k in URLS}
-    for nom in ("sources.json", "sources.local.json"):
-        p = ROOT / nom
+    for p in (commun.APP / "sources.json", commun.DONNEES / "sources.local.json"):
         if not p.is_file():
             continue
         data = json.loads(p.read_text(encoding="utf-8"))
@@ -83,9 +82,9 @@ def bloc(md: str, nom: str) -> list[str]:
 
 
 def charger_filtres() -> dict[str, list[str]]:
-    p = ROOT / "criteres.md"
+    p = commun.DONNEES / "criteres.md"
     if not p.is_file():
-        p = ROOT / "modeles" / "criteres.exemple.md"
+        p = commun.APP / "modeles" / "criteres.exemple.md"
         print(f"(criteres.md absent : filtres d'exemple de {p.relative_to(ROOT)})")
     md = p.read_text(encoding="utf-8")
     xp = [int(x) for x in bloc(md, "experience-max") if x.strip().isdigit()]
@@ -295,8 +294,8 @@ def main() -> None:
     gardees.sort(key=lambda o: o["publiee"], reverse=True)
     gardees.sort(key=lambda o: not o.get("reve"))  # entreprises de rêve d'abord (tri stable)
 
-    dossier = ROOT / "offres"
-    dossier.mkdir(exist_ok=True)
+    dossier = commun.OFFRES
+    dossier.mkdir(parents=True, exist_ok=True)
     nom = f"ats_{args.entreprise}_{commun.aujourdhui()}.json" if args.entreprise else f"ats_{commun.aujourdhui()}.json"
     sortie = dossier / nom
     sortie.write_text(json.dumps(gardees, ensure_ascii=False, indent=2), encoding="utf-8")

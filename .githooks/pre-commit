@@ -3,7 +3,7 @@
 # Activation (une fois, après le clone) :  git config core.hooksPath .githooks
 for c in python3 python py; do
   if command -v "$c" >/dev/null 2>&1 && "$c" -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)" >/dev/null 2>&1; then
-    exec "$c" outils/verifier_confidentialite.py
+    exec "$c" app/outils/verifier_confidentialite.py
   fi
 done
 echo "Python 3.10+ introuvable : vérification de confidentialité impossible, commit bloqué." >&2

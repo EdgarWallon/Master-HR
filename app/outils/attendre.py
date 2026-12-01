@@ -2,7 +2,7 @@
 Attend qu'une demande arrive du site local, puis l'affiche et s'arrête.
 
 Claude le lance EN ARRIÈRE-PLAN au début de chaque session :
-    python outils/attendre.py
+    python app/outils/attendre.py
 Quand la personne clique sur un bouton du site (« Trouve-moi 3 offres », « Postuler »…), le
 script se termine en affichant la tâche : Claude est alors réveillé, la traite (CLAUDE.md §3),
 puis relance ce script. Pendant l'attente, il signale au site que Claude écoute.
@@ -50,9 +50,9 @@ def main():
             print(f"TÂCHE {t['id']} — {t['type']} : {t['titre']}" + (" (REPRISE : elle était restée en cours)" if t.get("reprise") else ""))
             print("Paramètres :", json.dumps(t["params"], ensure_ascii=False))
             print(f"→ Procédure : CLAUDE.md §3, rubrique « {t['type']} ».")
-            print(f"→ Avancement visible sur le site : python outils/tache.py progres {t['id']} \"message court\"")
-            print(f"→ À la fin : python outils/tache.py terminer {t['id']} (ou : erreur {t['id']} \"raison\")")
-            print("→ Puis relance immédiatement : python outils/attendre.py (en arrière-plan).")
+            print(f"→ Avancement visible sur le site : python app/outils/tache.py progres {t['id']} \"message court\"")
+            print(f"→ À la fin : python app/outils/tache.py terminer {t['id']} (ou : erreur {t['id']} \"raison\")")
+            print("→ Puis relance immédiatement : python app/outils/attendre.py (en arrière-plan).")
             return
         time.sleep(INTERVALLE)
 

@@ -76,10 +76,22 @@ Tu peux aussi parler à Claude directement dans le terminal : « Trouve-moi 2 of
 
 ---
 
+## Ce qu'il y a dans le dossier
+
+```
+Master-HR/
+├── app/            le programme : tu n'as pas besoin d'y toucher
+├── mes_donnees/    tout ce qui est à toi : CV, lettres, profil, suivi, candidatures
+├── CLAUDE.md       les consignes de l'agent
+└── installer.ps1 / installer.sh
+```
+
+Tout se fait depuis le site : tu n'as normalement jamais besoin d'ouvrir ces dossiers.
+
 ## Tes données restent chez toi
 
-- Ton CV, tes lettres, ton profil et ton suivi restent **sur ton ordinateur**, dans des dossiers
-  que Git ignore. Le site n'est accessible que depuis ta machine.
+- Ton CV, tes lettres, ton profil et ton suivi restent **sur ton ordinateur**, dans
+  `mes_donnees/`, que Git ignore. Le site n'est accessible que depuis ta machine.
   Seules tes conversations avec Claude passent par ton compte Claude, comme pour tout usage de Claude.
 - Une protection empêche d'envoyer ces fichiers sur GitHub par erreur.
 - ⚠️ **Ne rends jamais public un fork de ce projet dans lequel tu aurais ajouté tes fichiers.**
@@ -109,7 +121,7 @@ Tu peux aussi parler à Claude directement dans le terminal : « Trouve-moi 2 of
 | « … n'est pas reconnu » ou « pas encore visible » (Windows) | Ferme PowerShell, rouvre-le et recolle la commande. |
 | `irm` ou `winget` refusé (PC d'entreprise) | Ton PC bloque les installations : installe à la main [Git](https://git-scm.com/downloads), [Python](https://www.python.org/downloads/) et [Claude Code](https://claude.com/claude-code), puis recolle la commande. |
 | Pas de PDF pour la lettre | Il faut Microsoft Word ou LibreOffice. Sinon, Claude colle la lettre en texte. |
-| Je veux tout recommencer | Supprime `profil.md`, `criteres.md`, `style_LM.md`, `infos.md` et le dossier `setup/`, puis recharge le site. |
+| Je veux tout recommencer | Page *Mon profil* → **Repartir de zéro**. Ton suivi et tes candidatures sont gardés. |
 
 ---
 
@@ -117,14 +129,15 @@ Tu peux aussi parler à Claude directement dans le terminal : « Trouve-moi 2 of
 <summary><strong>Pour les curieux : comment c'est construit</strong></summary>
 
 - `CLAUDE.md` : le « cerveau » de l'agent (règles, procédures, astuces par site).
-- `site/` + `outils/serveur.py` : le site local (Python standard, aucune dépendance).
-- Le site dépose des demandes dans `etat/taches.json` ; Claude, à l'écoute via
-  `outils/attendre.py`, les traite et rend compte avec `outils/tache.py`.
+- `app/site/` + `app/outils/serveur.py` : le site local (Python standard, aucune dépendance).
+- Le site dépose des demandes dans `mes_donnees/etat/taches.json` ; Claude, à l'écoute via
+  `app/outils/attendre.py`, les traite et rend compte avec `app/outils/tache.py`.
 - `installer.ps1` / `installer.sh` : installation et lancement (`claude --chrome "C'est parti"`).
-- `.claude/settings.json` : au démarrage de la session, lance le site (`outils/demarrer.py`).
-- `outils/scanner_ats.py` : API publiques Ashby / Lever / Greenhouse ; boîtes de départ dans
-  `sources.json`, les tiennes dans `sources.local.json` (privé).
-- `outils/generer_lm.py` : lettre en Word / PDF (optionnel : `pip install -r requirements.txt`).
+- `.claude/settings.json` : au démarrage de la session, lance le site (`app/outils/demarrer.py`).
+- `app/outils/scanner_ats.py` : API publiques Ashby / Lever / Greenhouse ; boîtes de départ dans
+  `app/sources.json`, les tiennes dans `mes_donnees/sources.local.json` (privé).
+- `app/outils/generer_lm.py` : lettre en Word / PDF (optionnel : `pip install -r app/requirements.txt`).
+- `app/modeles/` : la structure des fichiers de profil et des questions de l'entretien.
 - `.githooks/pre-commit` : bloque tout commit de données personnelles.
 
 </details>

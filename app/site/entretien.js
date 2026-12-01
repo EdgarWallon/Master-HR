@@ -1,6 +1,6 @@
 import { api, echapper, toast, icone, etatVide, demanderReinitialisation } from "./commun.js";
 
-// Format des questions : voir modeles/questions.exemple.json (champ _doc).
+// Format des questions : voir app/modeles/questions.exemple.json (champ _doc).
 const NSP = "__ne_sais_pas__";   // réponse « Je ne sais pas »
 
 const app = document.getElementById("app");
@@ -262,7 +262,7 @@ app.addEventListener("click", async ev => {
   }
   if (b.id === "zero") { demanderReinitialisation(); return; }
   if (b.id === "refaire") {
-    if (!confirm("Refaire l'entretien ? Tes réponses actuelles seront archivées dans setup/archives/, puis Claude te posera de nouvelles questions.")) return;
+    if (!confirm("Refaire l'entretien ? Tes réponses actuelles seront archivées dans mes_donnees/setup/archives/, puis Claude te posera de nouvelles questions.")) return;
     await api("/api/entretien/refaire", {});
     location.href = "index.html";
   }
@@ -290,6 +290,6 @@ window.addEventListener("beforeunload", () => {
     rendre();
     if (Object.keys(enAttente).length) sauver();
   } catch (err) {
-    app.innerHTML = `<div class="carte vide">Impossible de joindre le serveur local : ${echapper(err.message)}.<br>Lance <code>python outils/serveur.py</code>.</div>`;
+    app.innerHTML = `<div class="carte vide">Impossible de joindre le serveur local : ${echapper(err.message)}.<br>Lance <code>python app/outils/serveur.py</code>.</div>`;
   }
 })();

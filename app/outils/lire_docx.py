@@ -1,7 +1,7 @@
 """
 Extrait le texte d'un fichier .docx, sans dépendance (un .docx est un zip de XML).
 
-    python outils/lire_docx.py "mon_dossier/Lettre Fluxo.docx"
+    python app/outils/lire_docx.py "mes_donnees/mon_dossier/Lettre Fluxo.docx"
 """
 import re
 import sys

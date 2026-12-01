@@ -16,11 +16,11 @@ Format de lettre.md :
     Paragraphe 2…
 
 Usage :
-    python outils/generer_lm.py candidatures/2026-03-12_Fluxo/lettre.md
+    python app/outils/generer_lm.py mes_donnees/candidatures/2026-03-12_Fluxo/lettre.md
 → « Lettre de motivation - Prénom Nom.docx » (+ .pdf) dans le même dossier
   (« Cover Letter - Prénom Nom » si la salutation est en anglais).
 
-Dépendances (optionnelles) : pip install -r requirements.txt
+Dépendances (optionnelles) : pip install -r app/requirements.txt
   - python-docx : obligatoire pour ce script ;
   - PDF : docx2pdf (nécessite Microsoft Word, Windows / macOS) ou LibreOffice (`soffice`).
     Sans l'un des deux, seul le .docx est créé.
@@ -44,7 +44,7 @@ try:
     from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.shared import Cm, Pt, RGBColor
 except ImportError:
-    sys.exit("python-docx manque. Installe-le avec :  pip install -r requirements.txt\n"
+    sys.exit("python-docx manque. Installe-le avec :  pip install -r app/requirements.txt\n"
              "(ou colle simplement le texte de lettre.md dans le formulaire)")
 
 POLICE = "Calibri"
@@ -60,7 +60,7 @@ CHAMPS = {
 
 
 def lire_infos() -> dict[str, str]:
-    p = commun.ROOT / "infos.md"
+    p = commun.DONNEES / "infos.md"
     if not p.is_file():
         sys.exit("infos.md introuvable : fais d'abord la configuration (« Lance la configuration »).")
     infos = {}

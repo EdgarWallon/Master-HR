@@ -3,7 +3,7 @@ Lancé automatiquement par Claude Code à l'ouverture du projet (hook SessionSta
 voir .claude/settings.json). Démarre le site local s'il ne tourne pas, ouvre le navigateur,
 et rappelle à Claude de se mettre à l'écoute du site.
 
-À la main :  python outils/demarrer.py
+À la main :  python app/outils/demarrer.py
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def site_actif() -> bool:
 
 def code_modifie_depuis(debut: float) -> bool:
     """Vrai si un script Python a changé depuis le démarrage du serveur (ex. après un git pull)."""
-    return any(p.stat().st_mtime > debut for p in (commun.ROOT / "outils").glob("*.py"))
+    return any(p.stat().st_mtime > debut for p in (commun.APP / "outils").glob("*.py"))
 
 
 def arreter_serveur() -> None:
@@ -55,7 +55,7 @@ def arreter_serveur() -> None:
 def lancer_serveur() -> None:
     commun.ETAT.mkdir(parents=True, exist_ok=True)
     journal = open(commun.ETAT / "serveur.log", "a", encoding="utf-8")
-    cmd = [sys.executable, str(commun.ROOT / "outils" / "serveur.py"), "--no-browser", "--port", str(PORT)]
+    cmd = [sys.executable, str(commun.APP / "outils" / "serveur.py"), "--no-browser", "--port", str(PORT)]
     options = {"cwd": commun.ROOT, "stdout": journal, "stderr": journal, "stdin": subprocess.DEVNULL}
     if sys.platform == "win32":
         options["creationflags"] = 0x00000008 | 0x00000200 | 0x08000000  # DETACHED | NEW_GROUP | NO_WINDOW
@@ -78,6 +78,25 @@ def activer_hook_git() -> None:
         pass
 
 
+def reparer_raccourci() -> None:
+    """Le raccourci « Master-HR » du bureau (installer.ps1) lançait outils/verifier_chrome.py,
+    devenu app/outils/verifier_chrome.py : on corrige son chemin une fois."""
+    if sys.platform != "win32":
+        return
+    script = (
+        r"$s=New-Object -ComObject WScript.Shell;"
+        r"foreach($d in @([Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('Programs'))){"
+        r"$f=Join-Path $d 'Master-HR.lnk'; if(Test-Path $f){$l=$s.CreateShortcut($f);"
+        r"if($l.Arguments -like '*python outils\verifier_chrome.py*'){"
+        r"$l.Arguments=$l.Arguments.Replace('python outils\verifier_chrome.py','python app\outils\verifier_chrome.py');$l.Save()}}}"
+    )
+    try:
+        subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+                       capture_output=True, timeout=15, creationflags=0x08000000)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 def main() -> None:
     activer_hook_git()
     etat = etat_site()
@@ -90,6 +109,8 @@ def main() -> None:
             perime = True  # très ancien serveur, sans /api/arreter
         else:
             etat, relance = None, True
+    deplaces = commun.migrer_anciens_dossiers()
+    reparer_raccourci()
     deja = etat is not None
     if not deja:
         lancer_serveur()
@@ -102,13 +123,16 @@ def main() -> None:
     alerte = (
         "ATTENTION : le serveur du site a été lancé avant une mise à jour du code et n'a pas pu "
         "être arrêté automatiquement. Arrête le processus qui écoute sur le port 8765 (c'est "
-        "`python outils/serveur.py` de ce projet), puis relance `python outils/demarrer.py`. "
+        "`python app/outils/serveur.py` de ce projet), puis relance `python app/outils/demarrer.py`. "
     ) if perime else ""
+    if deplaces:
+        alerte += ("Info : le projet a été réorganisé. Les données personnelles (" + ", ".join(deplaces)
+                   + ") ont été rangées automatiquement dans mes_donnees/. Le dire en une phrase à la personne. ")
     contexte = alerte + (
         f"Master-HR : le site local tourne sur {URL} "
         f"({'déjà ouvert' if deja else 'relancé avec le nouveau code' if relance else 'ouvert dans le navigateur de la personne'}). "
         "À ton tout premier message de cette session, AVANT de répondre : lance "
-        "`python outils/attendre.py` EN ARRIÈRE-PLAN (run_in_background), pour recevoir les "
+        "`python app/outils/attendre.py` EN ARRIÈRE-PLAN (run_in_background), pour recevoir les "
         "demandes faites depuis le site. Quand il se termine, traite la tâche qu'il affiche "
         "(CLAUDE.md §3), puis relance-le. Dis ensuite à la personne, en une phrase, que le "
         f"site {URL} est prêt et qu'elle peut tout faire depuis là."

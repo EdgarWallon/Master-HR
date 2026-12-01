@@ -13,15 +13,23 @@ import unicodedata
 import uuid
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-SUIVI = ROOT / "suivi" / "suivi.csv"
-CANDIDATURES = ROOT / "candidatures"
-DOSSIER = ROOT / "mon_dossier"
-ETAT = ROOT / "etat"
+ROOT = Path(__file__).resolve().parent.parent.parent   # racine du projet
+APP = ROOT / "app"                                      # le code : outils, site, modèles
+DONNEES = ROOT / "mes_donnees"                          # tout ce qui est personnel (ignoré par git)
+SUIVI = DONNEES / "suivi" / "suivi.csv"
+CANDIDATURES = DONNEES / "candidatures"
+DOSSIER = DONNEES / "mon_dossier"
+ETAT = DONNEES / "etat"
 TACHES = ETAT / "taches.json"
 ECOUTE = ETAT / "ecoute.json"
-CARTES = ROOT / "offres" / "cartes.json"
-SETUP = ROOT / "setup"
+OFFRES = DONNEES / "offres"
+CARTES = OFFRES / "cartes.json"
+SETUP = DONNEES / "setup"
+FICHIERS_PROFIL = ["profil.md", "criteres.md", "style_LM.md", "infos.md"]
+
+# Avant la réorganisation (déc. 2026), les données étaient à la racine du projet.
+ANCIENS_EMPLACEMENTS = ["mon_dossier", "setup", "suivi", "candidatures", "offres", "etat",
+                        *FICHIERS_PROFIL, "sources.local.json"]
 
 COLONNES = [
     "id", "date_vue", "entreprise", "poste", "url", "langue", "contrat", "lieu", "salaire",
@@ -38,6 +46,45 @@ TYPES_TACHES = {
     "chercher_offres": "Chercher des offres",
     "preparer_candidature": "Préparer la candidature",
 }
+
+
+def _fusionner(src: Path, dst: Path) -> bool:
+    """Déplace src vers dst ; si dst existe déjà (dossier), y déplace ce qui manque.
+    Renvoie False si quelque chose n'a pas pu être déplacé (fichier ouvert…)."""
+    if not dst.exists():
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            os.replace(src, dst)
+            return True
+        except OSError:
+            if not src.is_dir():
+                return False
+            dst.mkdir()
+    if not (src.is_dir() and dst.is_dir()):
+        return False  # même fichier aux deux endroits : on ne touche à rien
+    ok = True
+    for enfant in list(src.iterdir()):
+        ok = _fusionner(enfant, dst / enfant.name) and ok
+    with contextlib.suppress(OSError):
+        src.rmdir()  # seulement s'il est vide
+    return ok
+
+
+def migrer_anciens_dossiers() -> list[str]:
+    """Range dans mes_donnees/ les données restées à l'ancien emplacement (racine du projet).
+    Sans risque : rien n'est écrasé, et un élément bloqué reste où il est jusqu'au prochain lancement."""
+    deplaces = []
+    for nom in ANCIENS_EMPLACEMENTS:
+        src = ROOT / nom
+        if not src.exists():
+            continue
+        if src.is_dir() and not any(src.iterdir()):
+            with contextlib.suppress(OSError):
+                src.rmdir()
+            continue
+        if _fusionner(src, DONNEES / nom):
+            deplaces.append(nom)
+    return deplaces
 
 
 def aujourdhui() -> str:

@@ -15,7 +15,7 @@
 | Niveau visé | [Confirmé] (reconversion : [accepte un poste plus junior / un salaire plus bas]) |
 | Entreprises exclues | Bloc `entreprises-exclues` ci-dessous (employeur actuel, boîtes déjà contactées…), lu par le scanner. |
 | Points bloquants | [Manager dès l'arrivée, 100 % sur site, …] |
-| Doublon | Offre déjà dans `suivi/suivi.csv` → ignorée. |
+| Doublon | Offre déjà dans `mes_donnees/suivi/suivi.csv` → ignorée. |
 
 ## 2. Signaux d'alerte (à peser, pas éliminatoires)
 - [5+ ans exigés dans la fonction exacte]
@@ -32,7 +32,7 @@
 2. **[Ex. Strategy & Operations / Chief of Staff]**
 3. **[Ex. FP&A en startup]**
 
-### Mots-clés pour le scanner (`outils/scanner_ats.py`)
+### Mots-clés pour le scanner (`app/outils/scanner_ats.py`)
 <!-- Une ligne = un mot-clé ; le scanner garde les offres dont le titre en contient au moins un. -->
 ```mots-cles
 operations

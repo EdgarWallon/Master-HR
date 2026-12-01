@@ -1,11 +1,11 @@
 """
 Ce que Claude utilise pour rendre compte au site local pendant une tâche.
 
-    python outils/tache.py progres <id> "Je lis tes matchs WTTJ (page 3/10)…"
-    python outils/tache.py cartes <id> offres/cartes_a_proposer.json   # chercher_offres : les offres trouvées
-    python outils/tache.py terminer <id> [--resume "…"] [--a-faire "Cocher le consentement" --a-faire "…"]
-    python outils/tache.py erreur <id> "Claude in Chrome n'est pas connecté"
-    python outils/tache.py liste
+    python app/outils/tache.py progres <id> "Je lis tes matchs WTTJ (page 3/10)…"
+    python app/outils/tache.py cartes <id> mes_donnees/offres/cartes_a_proposer.json   # chercher_offres : les offres trouvées
+    python app/outils/tache.py terminer <id> [--resume "…"] [--a-faire "Cocher le consentement" --a-faire "…"]
+    python app/outils/tache.py erreur <id> "Claude in Chrome n'est pas connecté"
+    python app/outils/tache.py liste
 
 Format du fichier de cartes (liste JSON) — une carte par offre :
     [{"id": "ashby-voodoo-045d86cf", "entreprise": "Voodoo", "poste": "Chief of Staff",
@@ -60,10 +60,10 @@ def main():
         if a.a_faire:
             res["a_faire"] = a.a_faire
         commun.maj_tache(a.id, statut="terminee", resultat=res, message=a.resume or "Terminé")
-        print("Tâche terminée. Relance maintenant : python outils/attendre.py (en arrière-plan)")
+        print("Tâche terminée. Relance maintenant : python app/outils/attendre.py (en arrière-plan)")
     elif a.cmd == "erreur":
         commun.maj_tache(a.id, statut="erreur", message=a.message)
-        print("Erreur signalée au site. Relance : python outils/attendre.py (en arrière-plan)")
+        print("Erreur signalée au site. Relance : python app/outils/attendre.py (en arrière-plan)")
     elif a.cmd == "liste":
         for x in commun.lire_taches()[-20:]:
             print(f"{x['id']}  {x['statut']:<10} {x['type']:<22} {json.dumps(x['params'], ensure_ascii=False)}")

@@ -1,12 +1,12 @@
 """
-Petit utilitaire en ligne de commande pour suivi/suivi.csv.
+Petit utilitaire en ligne de commande pour mes_donnees/suivi/suivi.csv.
 
-    python outils/suivi.py ajouter --entreprise Fluxo --poste "Ops Manager" --url https://... \
+    python app/outils/suivi.py ajouter --entreprise Fluxo --poste "Ops Manager" --url https://... \
                                    --statut shortlist --score 7.5 --raison "..."
-    python outils/suivi.py statut <id> envoyee     # remplit date_envoi + relance_le (+10 j)
-    python outils/suivi.py dossier <id> 2026-03-12_Fluxo
-    python outils/suivi.py relances                # relances dues aujourd'hui ou en retard
-    python outils/suivi.py liste [--statut envoyee]
+    python app/outils/suivi.py statut <id> envoyee     # remplit date_envoi + relance_le (+10 j)
+    python app/outils/suivi.py dossier <id> 2026-03-12_Fluxo
+    python app/outils/suivi.py relances                # relances dues aujourd'hui ou en retard
+    python app/outils/suivi.py liste [--statut envoyee]
 """
 import argparse
 import sys

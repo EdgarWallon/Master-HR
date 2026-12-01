@@ -3,31 +3,23 @@
 #  (voir aussi .githooks/pre-commit, qui bloque les oublis)
 # ============================================================
 
-# Ce que la personne dépose (CV, lettres, notes) — seul LISEZMOI.md est versionné
-mon_dossier/*
-!mon_dossier/LISEZMOI.md
+# Tout ce qui est personnel vit dans mes_donnees/ — seul LISEZMOI.md est versionné
+mes_donnees/*
+!mes_donnees/LISEZMOI.md
 
-# Fichiers générés pour la personne pendant la configuration
+# Anciens emplacements (avant décembre 2026). Les données y sont déplacées automatiquement
+# vers mes_donnees/ au lancement ; ces lignes évitent tout oubli entre-temps.
+/mon_dossier/
+/setup/
+/suivi/
+/candidatures/
+/offres/
+/etat/
 /profil.md
 /criteres.md
 /style_LM.md
 /infos.md
 /sources.local.json
-
-# Entretien de configuration (questions personnalisées + réponses)
-setup/*
-!setup/.gitkeep
-
-# Suivi, candidatures, caches de scraping
-suivi/*
-!suivi/.gitkeep
-candidatures/*
-!candidatures/.gitkeep
-offres/*
-!offres/.gitkeep
-
-# File de tâches site ↔ Claude, journal du serveur
-etat/
 
 # Documents (CV, lettres générées…) — aucun n'est nécessaire au fonctionnement
 *.pdf

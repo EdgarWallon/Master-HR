@@ -169,7 +169,7 @@ export function demanderReinitialisation() {
       <p class="sous-titre" style="margin:4px 0 var(--e4)">Claude relit ton CV et tes lettres, te repose un entretien complet, puis réécrit ton profil.</p>
       <div class="zero-listes">
         <div class="zero-perdu"><h3>${icone("croix")} Effacé</h3><ul>
-          <li>Ton profil : <code>profil.md</code>, critères, style d'écriture, infos</li>
+          <li>Ton profil : <code>mes_donnees/profil.md</code>, critères, style d'écriture, infos</li>
           <li>Toutes tes réponses à l'entretien</li>
           <li>Les offres proposées que tu n'as pas encore choisies</li></ul></div>
         <div class="zero-garde"><h3>${icone("coche")} Gardé</h3><ul>
@@ -177,7 +177,7 @@ export function demanderReinitialisation() {
           <li>Tes dossiers de candidature (lettres, réponses)</li>
           <li>Ton CV, tes lettres et ton LinkedIn</li></ul></div>
       </div>
-      <p class="zero-archive">Par sécurité, les anciens fichiers sont rangés dans <code>setup/archives/</code> plutôt que supprimés du disque. Mais Master-HR ne s'en servira plus.</p>
+      <p class="zero-archive">Par sécurité, les anciens fichiers sont rangés dans <code>mes_donnees/setup/archives/</code> plutôt que supprimés du disque. Mais Master-HR ne s'en servira plus.</p>
       <label class="zero-confirme"><input type="checkbox" id="zero-ok"> J'ai compris : mon profil actuel et mes réponses seront effacés.</label>
       <div class="nav-etapes"><button value="annuler" class="discret">Annuler</button>
         <button value="ok" class="danger" id="zero-go" disabled>Effacer mon profil et recommencer</button></div>

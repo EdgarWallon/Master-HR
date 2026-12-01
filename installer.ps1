@@ -52,14 +52,14 @@ git -C $Dossier config core.hooksPath .githooks
 Write-Host "Projet dans : $Dossier"
 
 Etape "Optionnel : lettres en Word / PDF"
-& python -m pip install --quiet --disable-pip-version-check -r (Join-Path $Dossier "requirements.txt") 2>$null
+& python -m pip install --quiet --disable-pip-version-check -r (Join-Path $Dossier "app\requirements.txt") 2>$null
 if ($LASTEXITCODE -eq 0) { Write-Host "ok" } else { Write-Host "ignoré (les lettres resteront en texte)" }
 
 Etape "Raccourci sur le Bureau"
 try {
     $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "Master-HR.lnk"))
     $lnk.TargetPath = "powershell.exe"
-    $lnk.Arguments = "-NoExit -ExecutionPolicy Bypass -Command `"Set-Location -LiteralPath '$Dossier'; git pull --ff-only; python outils\verifier_chrome.py; claude --chrome 'C''est parti'`""
+    $lnk.Arguments = "-NoExit -ExecutionPolicy Bypass -Command `"Set-Location -LiteralPath '$Dossier'; git pull --ff-only; python app\outils\verifier_chrome.py; claude --chrome 'C''est parti'`""
     $lnk.WorkingDirectory = $Dossier
     $lnk.Description = "Lancer Master-HR"
     $lnk.Save()
@@ -67,7 +67,7 @@ try {
 } catch { Write-Host "Raccourci non créé (pas grave) : relance simplement cette commande." }
 
 Etape "Chrome et l'extension Claude"
-& python (Join-Path $Dossier "outils\verifier_chrome.py")
+& python (Join-Path $Dossier "app\outils\verifier_chrome.py")
 
 Etape "Lancement"
 Write-Host "Claude démarre et ouvre le site http://localhost:8765 dans ton navigateur."

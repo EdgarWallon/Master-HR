@@ -2,11 +2,11 @@
 Site local de Master-HR : accueil (dépôt du CV et des lettres), entretien, offres en cartes,
 suivi des candidatures.
 
-    python outils/serveur.py              # http://localhost:8765, ouvre le navigateur
-    python outils/serveur.py --port 9000 --no-browser
+    python app/outils/serveur.py          # http://localhost:8765, ouvre le navigateur
+    python app/outils/serveur.py --port 9000 --no-browser
 
-Le site ne fait pas le travail lui-même : il dépose des demandes (etat/taches.json) que Claude,
-à l'écoute dans Claude Code (outils/attendre.py), traite puis met à jour.
+Le site ne fait pas le travail lui-même : il dépose des demandes (mes_donnees/etat/taches.json) que Claude,
+à l'écoute dans Claude Code (app/outils/attendre.py), traite puis met à jour.
 
 Aucune dépendance (bibliothèque standard). Le serveur n'écoute que sur 127.0.0.1 :
 rien n'est accessible depuis le réseau, et aucune donnée ne sort de la machine.
@@ -32,11 +32,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import commun  # noqa: E402
 
 ROOT = commun.ROOT
-SITE = ROOT / "site"
+SITE = commun.APP / "site"
 SETUP = commun.SETUP
 QUESTIONS = SETUP / "questions.json"
 REPONSES = SETUP / "reponses.json"
-FICHIERS_PERSO = ["profil.md", "criteres.md", "style_LM.md", "infos.md"]
+FICHIERS_PERSO = commun.FICHIERS_PROFIL
 TAILLE_MAX_JSON = 2_000_000
 TAILLE_MAX_FICHIER = 15_000_000
 DEMARRE = time.time()  # le hook compare à la date des scripts pour relancer un serveur périmé
@@ -63,7 +63,7 @@ def etape() -> str:
     rep = lire_json(REPONSES, {})
     taches = commun.lire_taches()
     actives = {t["type"] for t in taches if t["statut"] in ("en_attente", "en_cours")}
-    if all((ROOT / f).is_file() for f in FICHIERS_PERSO) and not rep.get("refaire"):
+    if all((commun.DONNEES / f).is_file() for f in FICHIERS_PERSO) and not rep.get("refaire"):
         return "pret"
     if actives & {"generer_profil"}:
         return "generation"
@@ -144,7 +144,7 @@ class Handler(BaseHTTPRequestHandler):
                 "racine": str(ROOT),
                 "claude": {**commun.etat_ecoute(), "tache": en_cours,
                            "file": sum(t["statut"] == "en_attente" for t in taches)},
-                "config_faite": all((ROOT / f).is_file() for f in FICHIERS_PERSO),
+                "config_faite": all((commun.DONNEES / f).is_file() for f in FICHIERS_PERSO),
                 "entretien_termine": bool(lire_json(REPONSES, {}).get("terminee")),
                 "nb_candidatures": len(commun.lire_suivi()),
             })
@@ -205,7 +205,7 @@ class Handler(BaseHTTPRequestHandler):
     # --- POST ---------------------------------------------------------------------------
     def _reinitialiser(self):
         """« Repartir de zéro » : profil, entretien et offres proposées non choisies sont rangés dans
-        setup/archives/profil_<date>/ (rien n'est effacé du disque). Le suivi des candidatures, les
+        mes_donnees/setup/archives/profil_<date>/ (rien n'est effacé du disque). Le suivi des candidatures, les
         dossiers de candidature, le CV et les lettres sont gardés. Relance ensuite l'analyse du CV."""
         occupees = [t for t in commun.lire_taches()
                     if t["statut"] in ("en_attente", "en_cours") and t["type"] != "preparer_candidature"]
@@ -215,8 +215,8 @@ class Handler(BaseHTTPRequestHandler):
         archive = SETUP / "archives" / f"profil_{horodatage}"
         archive.mkdir(parents=True, exist_ok=True)
         for nom in FICHIERS_PERSO:
-            if (ROOT / nom).is_file():
-                shutil.move(str(ROOT / nom), str(archive / nom))
+            if (commun.DONNEES / nom).is_file():
+                shutil.move(str(commun.DONNEES / nom), str(archive / nom))
         for f in (QUESTIONS, REPONSES):
             if f.is_file():
                 shutil.move(str(f), str(archive / f.name))
@@ -354,7 +354,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._reinitialiser()
 
         if chemin == "/api/arreter":
-            # utilisé par outils/demarrer.py quand le code a changé (git pull) : il relance ensuite
+            # utilisé par app/outils/demarrer.py quand le code a changé (git pull) : il relance ensuite
             self._json({"ok": True})
             threading.Thread(target=self.server.shutdown, daemon=True).start()
             return None

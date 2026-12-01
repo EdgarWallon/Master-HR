@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && (python outils/demarrer.py || python3 outils/demarrer.py || py outils/demarrer.py)",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && (python app/outils/demarrer.py || python3 app/outils/demarrer.py || py app/outils/demarrer.py)",
             "timeout": 30
           }
         ]

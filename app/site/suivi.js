@@ -214,5 +214,5 @@ $("d-statut").addEventListener("change", async e => {
 });
 
 charger().catch(err => {
-  $("lignes").innerHTML = `<tr><td colspan="8" class="vide">Impossible de joindre le serveur local : ${echapper(err.message)}.<br>Lance <code>python outils/serveur.py</code>.</td></tr>`;
+  $("lignes").innerHTML = `<tr><td colspan="8" class="vide">Impossible de joindre le serveur local : ${echapper(err.message)}.<br>Lance <code>python app/outils/serveur.py</code>.</td></tr>`;
 });

@@ -4,14 +4,14 @@
 > recruteur lit en 30 secondes et dont il se dit « je veux lui parler ». Elle doit sonner comme
 > {{PRENOM}}, pas comme un modèle, pas comme une IA.
 >
-> *Ce guide est tiré des lettres déposées dans `mon_dossier/`. Les valeurs entre crochets et les
+> *Ce guide est tiré des lettres déposées dans `mes_donnees/mon_dossier/`. Les valeurs entre crochets et les
 > exemples ci-dessous sont fictifs : Claude les réécrit dans le style de la personne.*
 
 ## 1. Langue
 - Langue de l'offre. Offre rédigée en anglais dans une boîte française → anglais.
 - Doute → [français], et le signaler dans le récap.
 
-## 2. Format (`outils/generer_lm.py`)
+## 2. Format (`app/outils/generer_lm.py`)
 En-tête de `lettre.md` :
 ```
 ---
