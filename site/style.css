@@ -497,7 +497,7 @@ aside.detail .contenu { overflow-y: auto; padding: var(--e5) var(--e5) var(--e7)
   .choix { gap: var(--e3); }
   .choix button { min-width: 0; flex: 1; }
   .prep { flex-wrap: wrap; padding: var(--e4); }
-  .prep .boutons { width: 100%; min-width: 0; }
+  .prep .boutons, .prep > button { width: 100%; min-width: 0; }
   .compteurs { grid-template-columns: repeat(2, 1fr); }
   .compteur { border-left: none !important; border-top: 1px solid var(--ligne); padding: var(--e3) var(--e4); }
   .compteur:nth-child(-n+2) { border-top: none; }

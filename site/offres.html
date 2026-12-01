@@ -12,15 +12,20 @@
   <header class="barre" id="barre" data-actif="offres"></header>
   <main>
     <h1>Tes offres</h1>
-    <p class="sous-titre">Demande des offres à Claude. Il cherche, lit chaque annonce en entier et te présente les meilleures. Toi, tu choisis : <strong>Postuler</strong> ou <strong>Passer</strong>.</p>
+    <p class="sous-titre">Claude cherche, lit chaque annonce en entier et te présente les meilleures. Toi, tu choisis : <strong>Postuler</strong> ou <strong>Passer</strong>.</p>
 
-    <div class="carte">
+    <div class="carte" id="carte-recherche">
       <form class="recherche-offres" id="form-recherche">
-        <label for="nombre">Trouve-moi</label>
-        <select id="nombre"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
-        <span>offres</span>
-        <input type="text" id="consigne" placeholder="Une envie pour cette fois ? (ex. « plutôt fintech », « que du remote »)" aria-label="Consigne pour cette recherche">
-        <button type="submit" class="primaire" id="lancer">🔎 Lancer la recherche</button>
+        <div class="nb">
+          <label for="nombre">Trouve-moi</label>
+          <select id="nombre"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+          <span>offres</span>
+        </div>
+        <div class="consigne">
+          <label for="consigne" class="sr-only">Une envie pour cette recherche</label>
+          <input type="text" id="consigne" placeholder="Une envie ? ex. « plutôt fintech »">
+        </div>
+        <button type="submit" class="primaire" id="lancer" data-icone="recherche">Lancer la recherche</button>
       </form>
       <div id="recherche-en-cours"></div>
     </div>
@@ -28,22 +33,22 @@
     <div id="zone-paquet"></div>
 
     <section class="bloc" id="bloc-prep" hidden>
-      <h2>⏳ En préparation</h2>
+      <div class="titre-bloc"><span class="pastille-ic" data-icone="horloge"></span><h2>En préparation</h2><span class="nb" id="nb-prep"></span></div>
       <p class="sous-titre">Claude vérifie que l'offre est toujours ouverte, écrit la lettre et les réponses, puis pré-remplit le formulaire dans ton Chrome.</p>
       <div class="liste-prep" id="liste-prep"></div>
     </section>
 
     <section class="bloc" id="bloc-pretes" hidden>
-      <h2>✅ Prêtes à envoyer</h2>
+      <div class="titre-bloc"><span class="pastille-ic" data-icone="cocheRond"></span><h2>Prêtes à envoyer</h2><span class="nb" id="nb-pretes"></span></div>
       <p class="sous-titre">Le formulaire est rempli dans un onglet de ton Chrome (CV joint, questions remplies). Va sur l'onglet, relis, fais ce qui reste (case de consentement, CAPTCHA…), clique sur <em>Submit</em>, puis « C'est envoyé » ici.</p>
       <div class="liste-prep" id="liste-pretes"></div>
     </section>
   </main>
 
-  <dialog id="dlg-passer">
+  <dialog id="dlg-passer" aria-labelledby="dlg-passer-titre">
     <form method="dialog">
-      <h2>Pourquoi tu passes ?</h2>
-      <p class="sous-titre" style="margin:4px 0 0">Optionnel, mais ça aide Claude à mieux viser la prochaine fois.</p>
+      <h2 id="dlg-passer-titre">Pourquoi tu passes ?</h2>
+      <p class="sous-titre" style="margin:4px 0 0">Facultatif, mais ça aide Claude à mieux viser la prochaine fois.</p>
       <div class="raisons options" id="raisons">
         <label><input type="checkbox" value="Salaire trop bas">Salaire trop bas</label>
         <label><input type="checkbox" value="Secteur pas pour moi">Secteur</label>
@@ -53,8 +58,9 @@
         <label><input type="checkbox" value="Lieu / télétravail">Lieu</label>
         <label><input type="checkbox" value="La boîte ne me fait pas envie">La boîte</label>
       </div>
+      <label for="raison-libre" class="sr-only">Autre raison</label>
       <input type="text" id="raison-libre" placeholder="Autre chose ?">
-      <div class="nav-etapes"><button value="annuler">Annuler</button><button value="ok" class="primaire">Passer cette offre</button></div>
+      <div class="nav-etapes"><button value="annuler" class="discret">Annuler</button><button value="ok" class="primaire">Passer cette offre</button></div>
     </form>
   </dialog>
 
