@@ -203,6 +203,40 @@ class Handler(BaseHTTPRequestHandler):
         return self._fichier(p)
 
     # --- POST ---------------------------------------------------------------------------
+    def _reinitialiser(self):
+        """« Repartir de zéro » : profil, entretien et offres proposées non choisies sont rangés dans
+        setup/archives/profil_<date>/ (rien n'est effacé du disque). Le suivi des candidatures, les
+        dossiers de candidature, le CV et les lettres sont gardés. Relance ensuite l'analyse du CV."""
+        occupees = [t for t in commun.lire_taches()
+                    if t["statut"] in ("en_attente", "en_cours") and t["type"] != "preparer_candidature"]
+        if occupees:
+            return self._erreur(409, "Claude travaille sur ton profil ou une recherche : attends qu'il ait fini, puis recommence.")
+        horodatage = dt.datetime.now().strftime("%Y-%m-%d_%H%M%S")
+        archive = SETUP / "archives" / f"profil_{horodatage}"
+        archive.mkdir(parents=True, exist_ok=True)
+        for nom in FICHIERS_PERSO:
+            if (ROOT / nom).is_file():
+                shutil.move(str(ROOT / nom), str(archive / nom))
+        for f in (QUESTIONS, REPONSES):
+            if f.is_file():
+                shutil.move(str(f), str(archive / f.name))
+        # offres proposées que la personne n'a pas encore choisies : retirées du suivi et du paquet,
+        # pour pouvoir être reproposées si elles collent au nouveau profil
+        with commun.verrou("suivi"):
+            lignes = commun.lire_suivi()
+            retirees = {l["id"] for l in lignes if l["statut"] == "proposee"}
+            if retirees:
+                commun.ecrire_suivi([l for l in lignes if l["id"] not in retirees])
+        with commun.verrou("cartes"):
+            cartes = commun.lire_cartes()
+            parties = {k: v for k, v in cartes.items() if k in retirees}
+            if parties:
+                ecrire_json(archive / "offres_proposees.json", parties)
+                ecrire_json(commun.CARTES, {k: v for k, v in cartes.items() if k not in retirees})
+        tache = commun.creer_tache("analyser_profil") if commun.fichiers_dossier()["cv"] else None
+        return self._json({"ok": True, "archive": archive.relative_to(ROOT).as_posix(),
+                           "offres_retirees": len(retirees), "tache": tache})
+
     def do_POST(self):
         if not self._hote_ok():
             return self._erreur(HTTPStatus.FORBIDDEN, "Hôte non autorisé")
@@ -315,6 +349,9 @@ class Handler(BaseHTTPRequestHandler):
                     shutil.copy2(f, archives / f"{f.stem}_{horodatage}.json")
             ecrire_json(REPONSES, {"reponses": {}, "terminee": False, "refaire": True, "maj": commun.maintenant()})
             return self._json({"ok": True, "tache": commun.creer_tache("refaire_entretien")})
+
+        if chemin == "/api/profil/reinitialiser":
+            return self._reinitialiser()
 
         if chemin == "/api/arreter":
             # utilisé par outils/demarrer.py quand le code a changé (git pull) : il relance ensuite

@@ -123,6 +123,10 @@ ce fichier : toujours passer par les outils, qui verrouillent le fichier.
 ## 3. Les tâches envoyées par le site
 
 ### 3.1 `analyser_profil` — après le dépôt du CV, des lettres et du LinkedIn
+Aussi lancée par le bouton **« Repartir de zéro »** : le profil, les réponses et les offres
+proposées non choisies ont alors été rangés dans `setup/archives/profil_<date>/`. Repartir
+vraiment de zéro : **ne pas relire ces archives** (ni l'ancien profil, ni les anciennes réponses) ;
+seuls le CV, les lettres, le LinkedIn et le suivi (candidatures passées) restent des sources.
 1. `progres` : « Je lis ton CV ». Lire `mon_dossier/cv/*` (PDF : lecture de PDF ; DOCX :
    `python outils/lire_docx.py <fichier>`). Puis les lettres de `mon_dossier/lettres/`.
    Lire aussi tout autre fichier laissé à la racine de `mon_dossier/` (ancien mode).
@@ -198,10 +202,12 @@ ce fichier : toujours passer par les outils, qui verrouillent le fichier.
    Si `setup/reponses.json` contient `"refaire": true`, le retirer une fois les fichiers à jour.
 4. `terminer --resume "Ton profil est prêt. Relis-le quand tu veux (profil.md, criteres.md…). J'affiche 52–56 k€ quand on te demande tes prétentions (corrige dans infos.md si besoin). Coche la checklist sur le site avant ta première recherche."`
 
-### 3.3 `refaire_entretien` — bouton « Refaire l'entretien »
-Les anciennes réponses sont archivées dans `setup/archives/`. Relire le dossier, les fichiers
-de profil existants et les archives ; générer un nouveau `setup/questions.json` centré sur
-**ce qui a pu changer**. `terminer`. La suite est identique (§3.2), en mettant à jour les
+### 3.3 `refaire_entretien` — bouton « Mettre à jour mon entretien »
+Bouton « Mettre à jour mon entretien » : le profil est **gardé**. Les anciennes réponses sont
+archivées dans `setup/archives/`. Relire le dossier, les fichiers de profil existants et les
+archives ; générer un nouveau `setup/questions.json` **au format actuel de
+`modeles/questions.exemple.json`** (mêmes ids), en pré-remplissant (`defaut`) avec les réponses
+précédentes, et en ne mettant en avant que ce qui a pu changer. `terminer`. La suite est identique (§3.2), en mettant à jour les
 fichiers existants et en notant la date dans les journaux.
 
 ### 3.4 `chercher_offres` — « Trouve-moi N offres » (`params.nombre`, `params.consigne`)

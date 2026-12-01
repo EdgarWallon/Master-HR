@@ -1,4 +1,4 @@
-import { api, echapper, toast, icone, etatVide } from "./commun.js";
+import { api, echapper, toast, icone, etatVide, demanderReinitialisation } from "./commun.js";
 
 // Format des questions : voir modeles/questions.exemple.json (champ _doc).
 const NSP = "__ne_sais_pas__";   // réponse « Je ne sais pas »
@@ -196,7 +196,7 @@ function rendre() {
   }
   html += `<div class="pied-entretien">
       <span class="etat"><span id="compte-global"></span> · <span id="etat-sauvegarde">Tout est enregistré automatiquement.</span></span>
-      <button id="refaire" type="button" class="discret" title="Archive les réponses actuelles et repart de zéro">Refaire l'entretien</button>
+      <button id="zero" type="button" class="discret texte-danger" title="Efface ton profil et tes réponses, garde ton suivi">Repartir de zéro</button>
       <button id="terminer" type="button" class="primaire">${icone("coche")} ${termine ? "Terminé" : "J'ai terminé"}</button>
     </div>`;
   app.innerHTML = html;
@@ -260,6 +260,7 @@ app.addEventListener("click", async ev => {
     await sauver({ terminee: true });
     location.href = "index.html";
   }
+  if (b.id === "zero") { demanderReinitialisation(); return; }
   if (b.id === "refaire") {
     if (!confirm("Refaire l'entretien ? Tes réponses actuelles seront archivées dans setup/archives/, puis Claude te posera de nouvelles questions.")) return;
     await api("/api/entretien/refaire", {});

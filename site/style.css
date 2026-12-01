@@ -400,6 +400,27 @@ main.accueil { max-width: 808px; }
 dialog { border: 1px solid var(--ligne); border-radius: var(--r-l); background: var(--carte); color: var(--texte); padding: var(--e5); max-width: 460px; width: 92%; box-shadow: var(--ombre-haute); }
 dialog::backdrop { background: var(--voile); }
 dialog h2 { font-size: 22px; }
+button.danger { background: var(--danger); border-color: var(--danger); color: var(--sur-accent); }
+button.danger:hover { background: color-mix(in srgb, var(--danger) 85%, var(--texte)); border-color: transparent; }
+button.danger:disabled, button.danger:disabled:hover { background: var(--surface-2); border-color: var(--ligne); border-style: dashed; color: var(--doux); }
+button.texte-danger:hover { color: var(--danger); background: var(--danger-doux); }
+.actions-secondaires { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e1); }
+dialog#dlg-zero { max-width: 560px; }
+.dlg-zero-icone { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--danger-doux); color: var(--danger); margin-bottom: var(--e3); }
+.zero-listes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e3); }
+.zero-listes > div { border-radius: var(--r); padding: var(--e3) var(--e4); font-size: var(--t-s); }
+.zero-listes h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font: 700 var(--t-xs) var(--police); text-transform: uppercase; letter-spacing: .06em; }
+.zero-listes h3 .ic { width: 15px; height: 15px; }
+.zero-listes ul { margin: 0; padding-left: 18px; }
+.zero-listes li { margin-bottom: 4px; }
+.zero-perdu { background: var(--danger-doux); }
+.zero-perdu h3 { color: var(--danger); }
+.zero-garde { background: var(--ok-doux); }
+.zero-garde h3 { color: var(--ok); }
+.zero-archive { font-size: var(--t-xs); color: var(--doux); margin: var(--e3) 0; }
+.zero-confirme { display: flex; gap: var(--e2); align-items: flex-start; font-weight: 600; font-size: var(--t-s); cursor: pointer; }
+.zero-confirme input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--danger); flex: none; }
+@media (max-width: 560px) { .zero-listes { grid-template-columns: 1fr; } }
 
 section.bloc { margin-top: var(--e7); }
 .titre-bloc { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }

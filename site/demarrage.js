@@ -1,4 +1,4 @@
-import { api, echapper, toast, surEtat, icone } from "./commun.js";
+import { api, echapper, toast, surEtat, icone, demanderReinitialisation } from "./commun.js";
 
 const app = document.getElementById("app");
 const ETAPES = ["Ton CV", "Tes lettres", "LinkedIn", "Analyse", "Entretien", "Ton profil"];
@@ -143,7 +143,10 @@ async function rendre(etat) {
         <p class="sous-titre" style="margin-bottom:var(--e4)">Claude sait qui tu es et ce que tu cherches. Tu peux relire ce qu'il a écrit, et lui demander de corriger ce qui ne va pas :</p>
         <div class="fichiers-profil"><code>profil.md</code><code>criteres.md</code><code>style_LM.md</code><code>infos.md</code></div>
         <div class="actions-centre"><a class="bouton primaire grand" href="offres.html">${icone("recherche")} Chercher des offres</a>
-        <button type="button" class="discret" id="refaire">Refaire l'entretien</button></div></div>
+        <div class="actions-secondaires">
+          <button type="button" class="discret" id="refaire" title="Garde ton profil et te pose quelques questions sur ce qui a changé">Mettre à jour mon entretien</button>
+          <button type="button" class="discret texte-danger" id="zero" title="Efface ton profil et tes réponses, garde ton suivi">Repartir de zéro</button>
+        </div></div></div>
         ${checklist()}`;
     }
   }
@@ -190,6 +193,7 @@ app.addEventListener("click", async e => {
       vueAttente("Claude lit ton dossier…", "C'est parti. Tu peux suivre son avancement ici.", null, { claude: { ecoute: true } });
     } catch (err) { toast(err.message); t.disabled = false; }
   }
+  if (t.id === "zero") { demanderReinitialisation(); return; }
   if (t.id === "refaire") {
     if (!confirm("Refaire l'entretien ? Tes réponses actuelles sont archivées, puis Claude te pose de nouvelles questions.")) return;
     await api("/api/entretien/refaire", {});

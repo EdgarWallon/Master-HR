@@ -156,6 +156,49 @@ export function etatVide({ icone: ic = "dossier", titre, texte = "", action = ""
     <h2>${titre}</h2>${texte ? `<p>${texte}</p>` : ""}${action}</div>`;
 }
 
+// ---------- « Repartir de zéro » : fenêtre de confirmation partagée ----------
+export function demanderReinitialisation() {
+  let dlg = document.getElementById("dlg-zero");
+  if (!dlg) {
+    dlg = document.createElement("dialog");
+    dlg.id = "dlg-zero";
+    dlg.setAttribute("aria-labelledby", "dlg-zero-titre");
+    dlg.innerHTML = `<form method="dialog" class="dlg-zero">
+      <div class="dlg-zero-icone">${icone("alerte")}</div>
+      <h2 id="dlg-zero-titre">Repartir de zéro ?</h2>
+      <p class="sous-titre" style="margin:4px 0 var(--e4)">Claude relit ton CV et tes lettres, te repose un entretien complet, puis réécrit ton profil.</p>
+      <div class="zero-listes">
+        <div class="zero-perdu"><h3>${icone("croix")} Effacé</h3><ul>
+          <li>Ton profil : <code>profil.md</code>, critères, style d'écriture, infos</li>
+          <li>Toutes tes réponses à l'entretien</li>
+          <li>Les offres proposées que tu n'as pas encore choisies</li></ul></div>
+        <div class="zero-garde"><h3>${icone("coche")} Gardé</h3><ul>
+          <li>Ton suivi : candidatures envoyées, entretiens, refus…</li>
+          <li>Tes dossiers de candidature (lettres, réponses)</li>
+          <li>Ton CV, tes lettres et ton LinkedIn</li></ul></div>
+      </div>
+      <p class="zero-archive">Par sécurité, les anciens fichiers sont rangés dans <code>setup/archives/</code> plutôt que supprimés du disque. Mais Master-HR ne s'en servira plus.</p>
+      <label class="zero-confirme"><input type="checkbox" id="zero-ok"> J'ai compris : mon profil actuel et mes réponses seront effacés.</label>
+      <div class="nav-etapes"><button value="annuler" class="discret">Annuler</button>
+        <button value="ok" class="danger" id="zero-go" disabled>Effacer mon profil et recommencer</button></div>
+    </form>`;
+    document.body.append(dlg);
+    dlg.querySelector("#zero-ok").addEventListener("change", e => { dlg.querySelector("#zero-go").disabled = !e.target.checked; });
+    dlg.addEventListener("close", async () => {
+      if (dlg.returnValue !== "ok") return;
+      try {
+        const r = await api("/api/profil/reinitialiser", {});
+        toast(r.tache ? "C'est reparti : Claude relit ton dossier" : "Profil effacé : dépose ton CV pour recommencer");
+        setTimeout(() => { location.href = "index.html"; }, 700);
+      } catch (err) { toast(err.message); }
+    });
+  }
+  dlg.returnValue = "";
+  dlg.querySelector("#zero-ok").checked = false;
+  dlg.querySelector("#zero-go").disabled = true;
+  dlg.showModal();
+}
+
 // ---------- thème : automatique (système), clair ou sombre ----------
 const THEMES = ["auto", "clair", "sombre"];
 const LIB_THEME = { auto: "Thème automatique", clair: "Thème clair", sombre: "Thème sombre" };
