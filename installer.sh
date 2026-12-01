@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Master-HR — installation et lancement en une commande (macOS / Linux)
 #
-#   curl -fsSL https://raw.githubusercontent.com/EdgarPrimeo/Master-HR/main/installer.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/EdgarWallon/Master-HR/main/installer.sh | bash
 #
 # Installe ce qui manque (Claude Code ; Git et Python doivent exister), télécharge le projet
 # dans ~/Master-HR (ou le met à jour), puis lance Claude avec Chrome activé.
 set -euo pipefail
-DEPOT="https://github.com/EdgarPrimeo/Master-HR.git"
+DEPOT="https://github.com/EdgarWallon/Master-HR.git"
 DOSSIER="$HOME/Master-HR"
 export PATH="$HOME/.local/bin:$PATH"
 etape() { printf '\n\033[36m==> %s\033[0m\n' "$1"; }

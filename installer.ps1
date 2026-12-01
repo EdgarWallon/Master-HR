@@ -1,13 +1,13 @@
 # Master-HR — installation et lancement en une commande (Windows / PowerShell)
 #
-#   irm https://raw.githubusercontent.com/EdgarPrimeo/Master-HR/main/installer.ps1 | iex
+#   irm https://raw.githubusercontent.com/EdgarWallon/Master-HR/main/installer.ps1 | iex
 #
 # Installe ce qui manque (Git, Python, Claude Code), télécharge le projet dans
 # Documents\Master-HR (ou le met à jour), puis lance Claude avec Chrome activé.
 # Relancer la même commande plus tard = mise à jour + lancement.
 
 $ErrorActionPreference = "Stop"
-$Depot   = "https://github.com/EdgarPrimeo/Master-HR.git"
+$Depot   = "https://github.com/EdgarWallon/Master-HR.git"
 $Dossier = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Master-HR"
 
 function Etape($t) { Write-Host "`n==> $t" -ForegroundColor Cyan }

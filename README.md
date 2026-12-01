@@ -24,12 +24,12 @@ aussi dans Chrome : Claude y lit les offres hors startups.
 **Windows** : ouvre *PowerShell* (touche Windows → tape « PowerShell » → Entrée), colle cette
 ligne et appuie sur Entrée :
 ```powershell
-irm https://raw.githubusercontent.com/EdgarPrimeo/Master-HR/main/installer.ps1 | iex
+irm https://raw.githubusercontent.com/EdgarWallon/Master-HR/main/installer.ps1 | iex
 ```
 
 **Mac** : ouvre *Terminal*, colle cette ligne et appuie sur Entrée :
 ```bash
-curl -fsSL https://raw.githubusercontent.com/EdgarPrimeo/Master-HR/main/installer.sh | bash
+curl -fsSL https://raw.githubusercontent.com/EdgarWallon/Master-HR/main/installer.sh | bash
 ```
 
 C'est tout. La commande installe ce qui manque (Git, Python, Claude Code), télécharge
