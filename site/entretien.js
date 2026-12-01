@@ -1,5 +1,8 @@
 import { api, echapper, toast, icone, etatVide } from "./commun.js";
 
+// Format des questions : voir modeles/questions.exemple.json (champ _doc).
+const NSP = "__ne_sais_pas__";   // réponse « Je ne sais pas »
+
 const app = document.getElementById("app");
 let questions = null;
 let reponses = {};
@@ -7,16 +10,28 @@ let etat = {};
 let minuteur = null;
 let enAttente = {};
 
+const $q = id => app.querySelector(`.question[data-id="${CSS.escape(id)}"]`);
+
 function valeurVide(v) {
   return v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
 }
+function egal(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 
 function toutesLesQuestions() {
   return (questions?.themes || []).flatMap(t => t.questions || []);
 }
 
+// Une question conditionnelle (« si ») n'apparaît que selon la réponse à une autre.
+function visible(q) {
+  if (!q.si) return true;
+  const v = reponses[q.si.question];
+  const attendues = q.si.valeurs || [];
+  return Array.isArray(v) ? v.some(x => attendues.includes(x)) : attendues.includes(v);
+}
+const compte = q => visible(q) && !q.facultatif;
+
 function majProgression() {
-  const qs = toutesLesQuestions();
+  const qs = toutesLesQuestions().filter(compte);
   const faites = qs.filter(q => !valeurVide(reponses[q.id])).length;
   const barre = document.querySelector(".progression > div");
   if (barre) barre.style.width = qs.length ? `${(100 * faites) / qs.length}%` : "0";
@@ -24,14 +39,37 @@ function majProgression() {
   if (txt) txt.textContent = `${faites} / ${qs.length} réponses`;
   document.querySelectorAll(".theme").forEach(el => {
     const t = questions.themes.find(x => x.id === el.dataset.theme);
-    const n = (t.questions || []).filter(q => !valeurVide(reponses[q.id])).length;
-    el.querySelector(".compte").textContent = `${n}/${(t.questions || []).length}`;
+    const tq = (t.questions || []).filter(compte);
+    el.querySelector(".compte").textContent = tq.length ? `${tq.filter(q => !valeurVide(reponses[q.id])).length}/${tq.length}` : "";
   });
+}
+
+// Affiche / masque les questions conditionnelles, et les thèmes devenus vides.
+function majVisibilite() {
+  for (const q of toutesLesQuestions()) {
+    const el = $q(q.id);
+    if (el) el.hidden = !visible(q);
+  }
+  document.querySelectorAll(".theme").forEach(el => {
+    el.hidden = !el.querySelector(".question:not([hidden])");
+  });
+}
+
+function majEtatQuestion(q) {
+  const el = $q(q.id);
+  if (!el) return;
+  const v = reponses[q.id];
+  el.classList.toggle("nsp", v === NSP);
+  el.classList.toggle("est-deduit", !!q.deduit && q.defaut !== undefined && egal(v, q.defaut));
+  el.classList.toggle("a-valider", q.type === "classement" && valeurVide(v));
 }
 
 function sauverBientot(id, valeur) {
   reponses[id] = valeur;
   enAttente[id] = valeur;
+  const q = toutesLesQuestions().find(x => x.id === id);
+  if (q) majEtatQuestion(q);
+  majVisibilite();
   majProgression();
   const e = document.getElementById("etat-sauvegarde");
   if (e) e.textContent = "Modifications non enregistrées…";
@@ -53,11 +91,42 @@ async function sauver(extra = {}) {
   }
 }
 
-function champ(q) {
+function ordreClassement(q) {
   const v = reponses[q.id];
+  const opts = q.options || [];
+  return Array.isArray(v) && v.length === opts.length && opts.every(o => v.includes(o)) ? v : opts;
+}
+
+function htmlClassement(q, nom) {
+  const ordre = ordreClassement(q);
+  return `<ol class="classement" id="${nom}" data-classement="${echapper(q.id)}">${ordre.map((o, i) => `
+    <li><span class="rang">${i + 1}</span><span class="txt">${echapper(o)}</span>
+      <button type="button" class="bouton-icone" data-monter="${i}" aria-label="Monter « ${echapper(o)} »" ${i === 0 ? "disabled" : ""}>${icone("flecheHaut")}</button>
+      <button type="button" class="bouton-icone" data-descendre="${i}" aria-label="Descendre « ${echapper(o)} »" ${i === ordre.length - 1 ? "disabled" : ""}>${icone("flecheBas")}</button>
+    </li>`).join("")}</ol>
+    <button type="button" class="discret valider-classement" data-valider="${echapper(q.id)}">${icone("coche")} Cet ordre me va</button>`;
+}
+
+// Valeur actuelle lue dans le formulaire (pour « Répondre quand même » après un « Je ne sais pas »).
+function lireValeur(q) {
+  const el = $q(q.id);
+  const nom = `q_${q.id}`;
+  switch (q.type) {
+    case "choix": case "oui_non": return el.querySelector(`input[name="${CSS.escape(nom)}"]:checked`)?.value ?? "";
+    case "choix_multiple": return [...el.querySelectorAll("input[type=checkbox]:checked")].map(x => x.value);
+    case "curseur": return Number(el.querySelector("input[type=range]").value);
+    case "classement": return [...el.querySelectorAll(".classement .txt")].map(x => x.textContent);
+    default: return el.querySelector("input, textarea").value;
+  }
+}
+
+function champ(q) {
+  const brut = reponses[q.id];
+  const v = brut === NSP ? undefined : brut;
   const nom = `q_${q.id}`;
   const aide = q.aide ? `<p class="aide">${echapper(q.aide)}</p>` : "";
-  const lib = `<label class="libelle" for="${nom}">${echapper(q.label)}${q.obligatoire ? " *" : ""}</label>`;
+  const deduit = q.deduit ? `<span class="badge-deduit">${icone("etincelle")}déduit de ton CV</span>` : "";
+  const lib = `<label class="libelle" for="${nom}">${echapper(q.label)}${q.obligatoire ? " *" : ""}${deduit}</label>`;
   let input = "";
   switch (q.type) {
     case "texte":
@@ -85,10 +154,17 @@ function champ(q) {
         <output for="${nom}">${echapper(val)} ${echapper(q.unite || "")}</output></div>`;
       break;
     }
+    case "classement":
+      input = htmlClassement(q, nom);
+      break;
     default: // texte_long
       input = `<textarea id="${nom}" data-q="${echapper(q.id)}">${echapper(v ?? "")}</textarea>`;
   }
-  return `<div class="question" data-type="${echapper(q.type)}">${lib}${aide}${input}</div>`;
+  const nsp = q.facultatif ? "" : `<div class="pied-question">
+      <button type="button" class="lien-nsp" data-nsp="${echapper(q.id)}">Je ne sais pas</button>
+      <p class="note-nsp">Noté : tu ne sais pas, Claude n'insistera pas. <button type="button" class="lien-nsp" data-repondre="${echapper(q.id)}">Répondre quand même</button></p>
+    </div>`;
+  return `<div class="question${q.facultatif ? " facultatif" : ""}" data-id="${echapper(q.id)}" data-type="${echapper(q.type)}">${lib}${aide}<div class="champ-q">${input}</div>${nsp}</div>`;
 }
 
 function rendre() {
@@ -124,6 +200,8 @@ function rendre() {
       <button id="terminer" type="button" class="primaire">${icone("coche")} ${termine ? "Terminé" : "J'ai terminé"}</button>
     </div>`;
   app.innerHTML = html;
+  toutesLesQuestions().forEach(majEtatQuestion);
+  majVisibilite();
   majProgression();
 }
 
@@ -138,22 +216,51 @@ app.addEventListener("input", e => {
   } else if (el.type === "checkbox") {
     const coches = [...app.querySelectorAll(`input[type=checkbox][data-q="${CSS.escape(id)}"]:checked`)].map(x => x.value);
     sauverBientot(id, coches);
-  } else if (el.type === "radio") {
-    sauverBientot(id, el.value);
   } else {
     sauverBientot(id, el.value);
   }
 });
 
+function deplacer(liste, i, j) {
+  const id = liste.dataset.classement;
+  const q = toutesLesQuestions().find(x => x.id === id);
+  const ordre = [...ordreClassement(q)];
+  [ordre[i], ordre[j]] = [ordre[j], ordre[i]];
+  reponses[id] = ordre;  // pour que le nouveau rendu parte du bon ordre
+  const html = htmlClassement(q, liste.id);
+  liste.nextElementSibling.remove();
+  liste.outerHTML = html;
+  sauverBientot(id, ordre);
+  // garder le focus sur l'élément déplacé, à sa nouvelle place, sur le bouton du même sens si possible
+  const li = $q(id).querySelectorAll(".classement li")[j];
+  const meme = li?.querySelector(j < i ? "[data-monter]" : "[data-descendre]");
+  (meme && !meme.disabled ? meme : li?.querySelector("button:not(:disabled)"))?.focus();
+}
+
 app.addEventListener("click", async ev => {
-  const e = { target: ev.target.closest("button") || ev.target };
-  if (e.target.id === "terminer") {
-    const vides = toutesLesQuestions().filter(q => valeurVide(reponses[q.id])).length;
+  const b = ev.target.closest("button");
+  if (!b) return;
+  const d = b.dataset;
+  if (d.nsp) { sauverBientot(d.nsp, NSP); $q(d.nsp).querySelector("[data-repondre]")?.focus(); return; }
+  if (d.repondre) {
+    const q = toutesLesQuestions().find(x => x.id === d.repondre);
+    sauverBientot(q.id, lireValeur(q));
+    $q(q.id).querySelector("input, textarea, button")?.focus();
+    return;
+  }
+  if (d.valider) { const q = toutesLesQuestions().find(x => x.id === d.valider); sauverBientot(q.id, [...ordreClassement(q)]); return; }
+  if (d.monter !== undefined || d.descendre !== undefined) {
+    const i = Number(d.monter ?? d.descendre);
+    deplacer(b.closest(".classement"), i, d.monter !== undefined ? i - 1 : i + 1);
+    return;
+  }
+  if (b.id === "terminer") {
+    const vides = toutesLesQuestions().filter(q => compte(q) && valeurVide(reponses[q.id])).length;
     if (vides && !confirm(`Il reste ${vides} question(s) sans réponse. Terminer quand même ? (Tu pourras compléter plus tard.)`)) return;
     await sauver({ terminee: true });
     location.href = "index.html";
   }
-  if (e.target.id === "refaire") {
+  if (b.id === "refaire") {
     if (!confirm("Refaire l'entretien ? Tes réponses actuelles seront archivées dans setup/archives/, puis Claude te posera de nouvelles questions.")) return;
     await api("/api/entretien/refaire", {});
     location.href = "index.html";
@@ -172,7 +279,15 @@ window.addEventListener("beforeunload", () => {
     questions = d.questions;
     etat = d.reponses || {};
     reponses = etat.reponses || {};
+    // Réponses pré-remplies (déduites du CV) : enregistrées telles quelles tant que la personne ne les change pas.
+    for (const q of toutesLesQuestions()) {
+      if (q.defaut !== undefined && reponses[q.id] === undefined) {
+        reponses[q.id] = q.defaut;
+        enAttente[q.id] = q.defaut;
+      }
+    }
     rendre();
+    if (Object.keys(enAttente).length) sauver();
   } catch (err) {
     app.innerHTML = `<div class="carte vide">Impossible de joindre le serveur local : ${echapper(err.message)}.<br>Lance <code>python outils/serveur.py</code>.</div>`;
   }

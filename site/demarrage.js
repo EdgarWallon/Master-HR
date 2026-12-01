@@ -79,6 +79,36 @@ function vueAttente(titre, texte, tache, etat) {
     ${journal(tache)}</div>`;
 }
 
+// Ce que Claude ne peut pas vérifier seul : une liste à cocher, gardée dans ce navigateur.
+const CHECKLIST = [
+  ["extension", "L'extension Claude est connectée dans Chrome",
+   "Clique sur l'icône Claude en haut à droite de Chrome et connecte-toi avec le même compte. Sans elle, pas de pré-remplissage.",
+   "https://chromewebstore.google.com/detail/fcoeoabgfenejglbffodgkkbkcdhcgfn", "Page de l'extension"],
+  ["wttj_profil", "Ton profil Welcome to the Jungle est rempli",
+   "CV et infos à jour : les candidatures WTTJ partent avec ce profil.",
+   "https://www.welcometothejungle.com/fr", "Ouvrir WTTJ"],
+  ["wttj_prefs", "Tes préférences de recherche WTTJ sont réglées",
+   "Intitulés de poste, niveau, salaire minimum : tes « matchs », que Claude lit en premier, en dépendent.",
+   "https://www.welcometothejungle.com/fr/jobs-matches", "Voir mes matchs"],
+];
+function cocheChecklist(id) { try { return localStorage.getItem(`mhr-check-${id}`) === "1"; } catch { return false; } }
+function checklist() {
+  const faits = CHECKLIST.filter(([id]) => cocheChecklist(id)).length;
+  return `<div class="carte checklist"><div class="titre-bloc"><span class="pastille-ic">${icone("liste")}</span>
+    <h2>Avant ta première recherche</h2><span class="nb">${faits}/${CHECKLIST.length}</span></div>
+    <p class="sous-titre">Trois réglages que Claude ne peut pas vérifier à ta place.</p>
+    <ul>${CHECKLIST.map(([id, titre, aide, url, lien]) => `<li>
+      <label><input type="checkbox" data-check="${id}" ${cocheChecklist(id) ? "checked" : ""}><span><strong>${titre}</strong><small>${aide}</small></span></label>
+      <a href="${url}" target="_blank" rel="noopener noreferrer">${lien} ${icone("externe")}</a></li>`).join("")}</ul></div>`;
+}
+app.addEventListener("change", e => {
+  const id = e.target.dataset?.check;
+  if (!id) return;
+  try { localStorage.setItem(`mhr-check-${id}`, e.target.checked ? "1" : "0"); } catch {}
+  const nb = app.querySelector(".checklist .nb");
+  if (nb) nb.textContent = `${CHECKLIST.filter(([i]) => cocheChecklist(i)).length}/${CHECKLIST.length}`;
+});
+
 async function derniereTache(types) {
   const taches = await api("/api/taches");
   return taches.filter(t => types.includes(t.type)).at(-1);
@@ -113,7 +143,8 @@ async function rendre(etat) {
         <p class="sous-titre" style="margin-bottom:var(--e4)">Claude sait qui tu es et ce que tu cherches. Tu peux relire ce qu'il a écrit, et lui demander de corriger ce qui ne va pas :</p>
         <div class="fichiers-profil"><code>profil.md</code><code>criteres.md</code><code>style_LM.md</code><code>infos.md</code></div>
         <div class="actions-centre"><a class="bouton primaire grand" href="offres.html">${icone("recherche")} Chercher des offres</a>
-        <button type="button" class="discret" id="refaire">Refaire l'entretien</button></div></div>`;
+        <button type="button" class="discret" id="refaire">Refaire l'entretien</button></div></div>
+        ${checklist()}`;
     }
   }
   derniereEtape = e;

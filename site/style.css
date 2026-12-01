@@ -262,6 +262,19 @@ main.accueil { max-width: 808px; }
 .fichiers-profil { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 0 var(--e5); }
 .fichiers-profil code { font-size: var(--t-xs); }
 .actions-centre { display: flex; flex-direction: column; align-items: center; gap: var(--e3); }
+.checklist { margin-top: var(--e5); }
+.checklist .pastille-ic { background: var(--accent-doux); color: var(--accent-texte); }
+.checklist .sous-titre { margin: 4px 0 var(--e3); }
+.checklist ul { list-style: none; margin: 0; padding: 0; }
+.checklist li { display: flex; align-items: flex-start; gap: var(--e4); padding: var(--e3) 0; border-top: 1px solid var(--ligne); }
+.checklist label { flex: 1; display: flex; gap: var(--e3); align-items: flex-start; cursor: pointer; }
+.checklist input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+.checklist label span { display: flex; flex-direction: column; gap: 2px; }
+.checklist label small { color: var(--doux); font-size: var(--t-s); }
+.checklist label:has(input:checked) strong { color: var(--doux); text-decoration: line-through; text-decoration-color: var(--ligne-forte); }
+.checklist li > a { display: inline-flex; align-items: center; gap: 5px; font-size: var(--t-s); font-weight: 600; white-space: nowrap; margin-top: 1px; }
+.checklist li > a .ic { width: 14px; height: 14px; }
+@media (max-width: 720px) { .checklist li { flex-direction: column; gap: 6px; } .checklist li > a { margin-left: 30px; } }
 
 /* ---------- 7. Entretien ---------- */
 .entete-page { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--e4); flex-wrap: wrap; }
@@ -295,6 +308,42 @@ main.accueil { max-width: 808px; }
   padding: var(--e3) 0; display: flex; align-items: center; gap: var(--e3); border-top: 1px solid var(--ligne);
 }
 .pied-entretien .etat { color: var(--doux); font-size: var(--t-s); margin-right: auto; }
+
+/* pré-rempli, « Je ne sais pas », classement */
+.badge-deduit {
+  display: none; align-items: center; gap: 4px; margin-left: 8px; vertical-align: 2px;
+  font-size: 11px; font-weight: 600; color: var(--accent-texte); background: var(--accent-doux);
+  padding: 2px 8px; border-radius: var(--r-pill);
+}
+.badge-deduit .ic { width: 12px; height: 12px; vertical-align: 0; }
+.question.est-deduit .badge-deduit { display: inline-flex; }
+.question.facultatif { padding-top: 0; border-top: none; }
+.question.facultatif > .libelle { font-size: var(--t-s); font-weight: 500; color: var(--doux); }
+.pied-question { margin-top: 6px; }
+.lien-nsp {
+  min-height: 0; padding: 2px 0; border: none; background: none; border-radius: 0;
+  font-size: var(--t-xs); font-weight: 500; color: var(--doux); text-decoration: underline; text-underline-offset: 3px;
+}
+.lien-nsp:hover { color: var(--texte); border: none; }
+.note-nsp { display: none; margin: 0; font-size: var(--t-s); color: var(--doux); }
+.question.nsp .champ-q, .question.nsp .lien-nsp[data-nsp] { display: none; }
+.question.nsp .note-nsp { display: block; padding: 10px 14px; background: var(--surface-2); border-radius: var(--r); }
+.question.nsp .badge-deduit { display: none; }
+.classement { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-width: 480px; }
+.classement li {
+  display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 8px;
+  border: 1px solid var(--ligne-forte); border-radius: var(--r); background: var(--carte);
+}
+.classement .rang {
+  width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%;
+  font-size: var(--t-xs); font-weight: 700; background: var(--surface-2); color: var(--doux);
+}
+.classement li:nth-child(-n+3) .rang { background: var(--accent); color: var(--sur-accent); }
+.classement .txt { flex: 1; font-weight: 500; font-size: var(--t-s); }
+.classement .bouton-icone { width: 32px; height: 32px; min-height: 0; }
+.classement .bouton-icone:disabled { visibility: hidden; }
+.valider-classement { display: none; margin-top: var(--e2); }
+.question.a-valider .valider-classement { display: inline-flex; }
 
 /* ---------- 8. Offres : recherche, cartes, listes ---------- */
 .recherche-offres { display: grid; grid-template-columns: auto 1fr auto; gap: var(--e3); align-items: end; }
