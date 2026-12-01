@@ -1,4 +1,4 @@
-import { api, echapper, toast } from "./commun.js";
+import { api, echapper, toast, icone, etatVide } from "./commun.js";
 
 const app = document.getElementById("app");
 let questions = null;
@@ -93,12 +93,10 @@ function champ(q) {
 
 function rendre() {
   if (!questions) {
-    app.innerHTML = `<h1>Entretien de configuration</h1>
-      <div class="carte vide">
-        <p>Les questions ne sont pas encore prêtes.</p>
-        <p>Commence par déposer ton CV et tes lettres sur la page <a href="index.html">Démarrage</a>.<br>
-        Claude préparera ensuite des questions faites pour toi.</p>
-      </div>`;
+    app.innerHTML = `<h1>Entretien de configuration</h1><p class="sous-titre">Claude te pose des questions faites pour toi, à partir de ton CV et de tes lettres.</p>
+      ${etatVide({ icone: "bulle", titre: "Tes questions ne sont pas encore prêtes",
+        texte: "Commence par déposer ton CV et tes lettres : Claude les lit, puis prépare l'entretien.",
+        action: `<a class="bouton primaire" href="index.html">Déposer mon CV ${icone("flecheDroite")}</a>` })}`;
     return;
   }
   const termine = !!etat.terminee;
@@ -106,8 +104,8 @@ function rendre() {
   let html = `<h1>${echapper(questions.titre || "Entretien de configuration")}</h1>
     <p class="sous-titre">${echapper(questions.intro || "")}</p>`;
   if (termine) {
-    html += `<div class="bandeau ok"><strong>Merci, c'est noté.</strong> Claude lit tes réponses et crée ton profil (suis-le sur la page <a href="index.html">Démarrage</a>).
-      Tu peux encore modifier une réponse ci-dessous, elle sera enregistrée.</div>`;
+    html += `<div class="bandeau ok">${icone("cocheRond")}<div><strong>Merci, c'est noté.</strong> Claude lit tes réponses et crée ton profil (suis-le sur la page <a href="index.html">Mon profil</a>).
+      Tu peux encore modifier une réponse ci-dessous, elle sera enregistrée.</div></div>`;
   }
   html += `<div class="progression" aria-hidden="true"><div></div></div>`;
   for (const s of series) {
@@ -122,8 +120,8 @@ function rendre() {
   }
   html += `<div class="pied-entretien">
       <span class="etat"><span id="compte-global"></span> · <span id="etat-sauvegarde">Tout est enregistré automatiquement.</span></span>
-      <button id="refaire" type="button" title="Archive les réponses actuelles et repart de zéro">Refaire l'entretien</button>
-      <button id="terminer" type="button" class="primaire">${termine ? "Terminé ✓" : "J'ai terminé"}</button>
+      <button id="refaire" type="button" class="discret" title="Archive les réponses actuelles et repart de zéro">Refaire l'entretien</button>
+      <button id="terminer" type="button" class="primaire">${icone("coche")} ${termine ? "Terminé" : "J'ai terminé"}</button>
     </div>`;
   app.innerHTML = html;
   majProgression();
@@ -147,7 +145,8 @@ app.addEventListener("input", e => {
   }
 });
 
-app.addEventListener("click", async e => {
+app.addEventListener("click", async ev => {
+  const e = { target: ev.target.closest("button") || ev.target };
   if (e.target.id === "terminer") {
     const vides = toutesLesQuestions().filter(q => valeurVide(reponses[q.id])).length;
     if (vides && !confirm(`Il reste ${vides} question(s) sans réponse. Terminer quand même ? (Tu pourras compléter plus tard.)`)) return;
