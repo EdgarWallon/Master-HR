@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id);
 function couleur(nom) {
   let h = 0;
   for (const c of nom) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return `hsl(${h} 38% 40%)`;  // teintes sourdes, texte blanc lisible
+  return `hsl(${h} 40% 32%)`;  // teintes sourdes, texte blanc lisible (AA)
 }
 
 function liste(v) {
