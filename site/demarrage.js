@@ -1,4 +1,4 @@
-import { api, echapper, toast, surEtat } from "./commun.js";
+import { api, echapper, toast, surEtat, icone } from "./commun.js";
 
 const app = document.getElementById("app");
 const ETAPES = ["Ton CV", "Tes lettres", "LinkedIn", "Analyse", "Entretien", "Ton profil"];
@@ -8,21 +8,24 @@ let derniereEtape = null;
 let typeDepot = "cv";
 
 function rendreEtapes(index) {
-  document.getElementById("etapes").innerHTML = ETAPES.map((e, i) =>
-    `<li class="${i < index ? "fait" : i === index ? "actif" : ""}">${e}</li>`).join("");
+  const ol = document.getElementById("etapes");
+  ol.hidden = index >= ETAPES.length;  // profil prêt : la frise n'a plus d'utilité
+  ol.setAttribute("aria-label", `Étape ${Math.min(index + 1, ETAPES.length)} sur ${ETAPES.length}`);
+  ol.innerHTML = ETAPES.map((e, i) =>
+    `<li class="${i < index ? "fait" : i === index ? "actif" : ""}"${i === index ? ' aria-current="step"' : ""}>${e}</li>`).join("");
 }
 
 function listeFichiers(type) {
   const l = dossier[type];
   if (!l.length) return "";
-  return `<ul class="fichiers">${l.map(f => `<li>📄 <span>${echapper(f.nom)}</span>
+  return `<ul class="fichiers">${l.map(f => `<li>${icone("fichier")}<span>${echapper(f.nom)}</span>
     <small>${Math.max(1, Math.round(f.taille / 1024))} Ko</small>
-    <button type="button" data-suppr="${echapper(f.nom)}" data-type="${type}" aria-label="Retirer ${echapper(f.nom)}">Retirer</button></li>`).join("")}</ul>`;
+    <button type="button" class="discret" data-suppr="${echapper(f.nom)}" data-type="${type}" aria-label="Retirer ${echapper(f.nom)}">Retirer</button></li>`).join("")}</ul>`;
 }
 
 function zone(type, titre, aide) {
   return `<div class="depot" data-depot="${type}" tabindex="0" role="button" aria-label="${titre}">
-      <div class="icone">⬇️</div><strong>${titre}</strong><p>${aide}</p></div>
+      <div class="icone">${icone("depot")}</div><strong>${titre}</strong><p>${aide}</p></div>
     ${listeFichiers(type)}`;
 }
 
@@ -30,29 +33,34 @@ function vueDepot() {
   rendreEtapes(sousEtape);
   if (sousEtape === 0) {
     typeDepot = "cv";
-    app.innerHTML = `<h1>Bienvenue 👋</h1>
+    const ok = dossier.cv.length > 0;
+    app.innerHTML = `<p class="surtitre">Bienvenue sur Master-HR</p><h1>Faisons connaissance</h1>
       <p class="sous-titre">En trois étapes, tu donnes à Claude de quoi te connaître. Tout reste sur ton ordinateur.</p>
-      <div class="carte"><h2>1. Ton CV</h2><p class="sous-titre" style="margin-bottom:14px">C'est la source de tes expériences et de tes chiffres. Claude n'écrira rien qui n'y soit pas (ou que tu ne lui aies pas dit). PDF de préférence, Word si tu l'as aussi.</p>
-      ${zone("cv", "Glisse ton CV ici", "ou clique pour le choisir — PDF, Word")}
-      <div class="nav-etapes"><span></span><button type="button" class="primaire" id="suivant" ${dossier.cv.length ? "" : "disabled"}>Suivant →</button></div></div>`;
+      <div class="carte"><h2>Ton CV</h2>
+      <p class="sous-titre" style="margin-bottom:var(--e4)">C'est la source de tes expériences et de tes chiffres. Claude n'écrira rien qui n'y soit pas (ou que tu ne lui aies pas dit). PDF de préférence, Word si tu l'as aussi.</p>
+      ${zone("cv", "Glisse ton CV ici", "ou clique pour le choisir · PDF, Word")}
+      <div class="nav-etapes">${ok ? "<span></span>" : `<span class="indice">Dépose ton CV pour continuer</span>`}
+      <button type="button" class="primaire" id="suivant" ${ok ? "" : "disabled"}>Suivant ${icone("flecheDroite")}</button></div></div>`;
   } else if (sousEtape === 1) {
     typeDepot = "lettres";
+    const ok = dossier.lettres.length > 0;
     app.innerHTML = `<h1>Tes lettres de motivation</h1>
       <p class="sous-titre">Dépose 2 à 5 lettres que tu as écrites, tes meilleures. Claude y apprend <strong>ton</strong> style : ton ton, tes tournures, ta longueur. Même anciennes, même pour un autre métier.</p>
-      <div class="carte"><h2>2. Tes lettres</h2>
-      ${zone("lettres", "Glisse tes lettres ici", "plusieurs fichiers à la fois — PDF, Word, texte")}
-      <div class="nav-etapes"><button type="button" id="precedent">← Retour</button>
-      <button type="button" class="primaire" id="suivant">${dossier.lettres.length ? "Suivant →" : "Passer cette étape →"}</button></div></div>`;
+      <div class="carte"><h2>Tes lettres</h2>
+      <p class="sous-titre" style="margin-bottom:var(--e4)">Facultatif, mais c'est ce qui rend les lettres vraiment personnelles.</p>
+      ${zone("lettres", "Glisse tes lettres ici", "plusieurs fichiers à la fois · PDF, Word, texte")}
+      <div class="nav-etapes"><button type="button" class="discret" id="precedent">${icone("flecheGauche")} Retour</button>
+      <button type="button" class="${ok ? "primaire" : ""}" id="suivant">${ok ? "Suivant" : "Passer cette étape"} ${icone("flecheDroite")}</button></div></div>`;
   } else {
     app.innerHTML = `<h1>Ton LinkedIn</h1>
       <p class="sous-titre">Colle l'adresse de ton profil. Claude l'ouvrira dans ton Chrome (où tu es connecté) pour compléter ton CV : recommandations, projets, compétences.</p>
-      <div class="carte"><h2>3. LinkedIn <small style="font-weight:400;color:var(--doux)">(optionnel)</small></h2>
-      <label for="linkedin" class="libelle">Adresse de ton profil</label>
-      <input type="text" id="linkedin" placeholder="https://www.linkedin.com/in/ton-nom/" value="${echapper(dossier.linkedin)}">
-      <label for="notes" class="libelle" style="margin-top:16px;display:block">Autre chose à dire à Claude ? <small style="font-weight:400;color:var(--doux)">(optionnel)</small></label>
-      <textarea id="notes" placeholder="Ce que tu veux, ce que tu ne veux plus, des boîtes qui te font envie…">${echapper(dossier.notes)}</textarea>
-      <div class="nav-etapes"><button type="button" id="precedent">← Retour</button>
-      <button type="button" class="primaire" id="analyser">✨ Lancer l'analyse</button></div></div>`;
+      <div class="carte">
+      <div class="champ"><label for="linkedin" class="libelle">Adresse de ton profil LinkedIn <small>(facultatif)</small></label>
+      <input type="url" id="linkedin" placeholder="linkedin.com/in/ton-nom" value="${echapper(dossier.linkedin)}"></div>
+      <div class="champ"><label for="notes" class="libelle">Autre chose à dire à Claude ? <small>(facultatif)</small></label>
+      <textarea id="notes" placeholder="Ce que tu veux, ce que tu ne veux plus, des boîtes qui te font envie…">${echapper(dossier.notes)}</textarea></div>
+      <div class="nav-etapes"><button type="button" class="discret" id="precedent">${icone("flecheGauche")} Retour</button>
+      <button type="button" class="primaire grand" id="analyser">${icone("etincelle")} Lancer l'analyse</button></div></div>`;
   }
 }
 
@@ -66,8 +74,8 @@ function journal(tache) {
 function vueAttente(titre, texte, tache, etat) {
   const absent = !etat.claude?.ecoute && !etat.claude?.tache;
   app.innerHTML = `<div class="carte attente">
-    <div class="roue"></div><h1>${titre}</h1><p class="sous-titre" style="margin:8px auto 0">${texte}</p>
-    ${absent ? `<p class="bandeau" style="margin-top:18px">Claude n'est pas à l'écoute. Relance Master-HR (icône <strong>Master-HR</strong> du Bureau, ou la commande d'installation) et laisse le terminal ouvert pendant qu'il travaille.</p>` : ""}
+    <div class="roue" role="progressbar" aria-label="En cours"></div><h1>${titre}</h1><p class="sous-titre">${texte}</p>
+    ${absent ? `<p class="bandeau" style="margin:var(--e5) auto 0;max-width:560px;text-align:left">${icone("alerte")}<span>Claude n'est pas à l'écoute. Relance Master-HR (icône <strong>Master-HR</strong> du Bureau, ou la commande d'installation) et laisse le terminal ouvert pendant qu'il travaille.</span></p>` : ""}
     ${journal(tache)}</div>`;
 }
 
@@ -91,19 +99,22 @@ async function rendre(etat) {
   } else if (e === "entretien") {
     rendreEtapes(4);
     if (derniereEtape === "analyse") { location.href = "entretien.html"; return; }
-    app.innerHTML = `<div class="carte attente"><h1>Ton entretien est prêt 💬</h1>
-      <p class="sous-titre" style="margin:8px auto 18px">Claude a préparé des questions à partir de ton dossier. Réponds à ton rythme : tout est enregistré.</p>
-      <a class="bouton primaire-lien" href="entretien.html"><button type="button" class="primaire">Commencer l'entretien →</button></a></div>`;
+    app.innerHTML = `<div class="carte attente"><div class="medaille">${icone("bulle")}</div><h1>Ton entretien est prêt</h1>
+      <p class="sous-titre" style="margin-bottom:var(--e5)">Claude a préparé des questions à partir de ton dossier. Réponds à ton rythme : tout est enregistré.</p>
+      <a class="bouton primaire grand" href="entretien.html">Commencer l'entretien ${icone("flecheDroite")}</a></div>`;
   } else if (e === "generation" || e === "generation_attente") {
     rendreEtapes(5);
     const t = await derniereTache(["generer_profil"]);
     vueAttente("Claude crée ton profil…", "Il croise tes réponses avec ton CV et tes lettres pour écrire ton profil, tes critères et ton guide de style. S'il lui manque quelque chose, il te reposera 2 ou 3 questions.", t, etat);
   } else if (e === "pret") {
     rendreEtapes(6);
-    app.innerHTML = `<div class="carte attente"><h1>Ton profil est prêt 🎉</h1>
-      <p class="sous-titre" style="margin:8px auto 18px">Claude sait qui tu es et ce que tu cherches. Tu peux relire ce qu'il a écrit dans <code>profil.md</code>, <code>criteres.md</code>, <code>style_LM.md</code> et <code>infos.md</code> (demande-lui de corriger ce qui ne va pas).</p>
-      <p><a href="offres.html"><button type="button" class="primaire">🔎 Chercher des offres</button></a></p>
-      <p style="margin-top:22px"><button type="button" id="refaire">Refaire l'entretien</button></p></div>`;
+    if (derniereEtape !== "pret") {
+      app.innerHTML = `<div class="carte attente"><div class="medaille">${icone("cocheRond")}</div><h1>Ton profil est prêt</h1>
+        <p class="sous-titre" style="margin-bottom:var(--e4)">Claude sait qui tu es et ce que tu cherches. Tu peux relire ce qu'il a écrit, et lui demander de corriger ce qui ne va pas :</p>
+        <div class="fichiers-profil"><code>profil.md</code><code>criteres.md</code><code>style_LM.md</code><code>infos.md</code></div>
+        <div class="actions-centre"><a class="bouton primaire grand" href="offres.html">${icone("recherche")} Chercher des offres</a>
+        <button type="button" class="discret" id="refaire">Refaire l'entretien</button></div></div>`;
+    }
   }
   derniereEtape = e;
 }
@@ -130,8 +141,9 @@ const choix = document.getElementById("choix-fichier");
 choix.addEventListener("change", () => { envoyer([...choix.files], typeDepot); choix.value = ""; });
 
 app.addEventListener("click", async e => {
-  const t = e.target;
-  if (t.closest("[data-depot]")) { choix.click(); return; }
+  const t = e.target.closest("button, [data-depot]");
+  if (!t) return;
+  if (t.matches("[data-depot]")) { choix.click(); return; }
   if (t.dataset.suppr) {
     const d = await api("/api/dossier/supprimer", { type: t.dataset.type, nom: t.dataset.suppr });
     dossier = d.dossier; vueDepot(); return;
