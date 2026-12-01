@@ -424,4 +424,5 @@ Si c'est un mot-clé de recherche, mettre à jour le bloc `mots-cles` / `mots-ex
 | `python outils/generer_lm.py <lettre.md>` | Lettre → Word (+ PDF si Word ou LibreOffice). Demande `pip install -r requirements.txt`. |
 | `python outils/lire_docx.py <fichier.docx>` | Texte d'un .docx (sans dépendance). |
 | `python outils/suivi.py ajouter / statut / dossier / relances / liste` | Le suivi. |
+| `python outils/verifier_chrome.py` | Chrome + extension Claude installés ? Sinon ouvre la page d'installation et attend (appelé avant le lancement). |
 | `python outils/verifier_confidentialite.py` | Ce que fait le hook pre-commit, lançable à la main. |

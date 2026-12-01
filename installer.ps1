@@ -59,12 +59,15 @@ Etape "Raccourci sur le Bureau"
 try {
     $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "Master-HR.lnk"))
     $lnk.TargetPath = "powershell.exe"
-    $lnk.Arguments = "-NoExit -ExecutionPolicy Bypass -Command `"Set-Location -LiteralPath '$Dossier'; git pull --ff-only; claude --chrome 'C''est parti'`""
+    $lnk.Arguments = "-NoExit -ExecutionPolicy Bypass -Command `"Set-Location -LiteralPath '$Dossier'; git pull --ff-only; python outils\verifier_chrome.py; claude --chrome 'C''est parti'`""
     $lnk.WorkingDirectory = $Dossier
     $lnk.Description = "Lancer Master-HR"
     $lnk.Save()
     Write-Host "Icône « Master-HR » créée sur le Bureau : double-clique dessus les fois suivantes."
 } catch { Write-Host "Raccourci non créé (pas grave) : relance simplement cette commande." }
+
+Etape "Chrome et l'extension Claude"
+& python (Join-Path $Dossier "outils\verifier_chrome.py")
 
 Etape "Lancement"
 Write-Host "Claude démarre et ouvre le site http://localhost:8765 dans ton navigateur."

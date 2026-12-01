@@ -26,6 +26,9 @@ etape "Optionnel : lettres en Word / PDF"
 "$PY" -m pip install --quiet --disable-pip-version-check -r "$DOSSIER/requirements.txt" 2>/dev/null \
   && echo ok || echo "ignoré (les lettres resteront en texte)"
 
+etape "Chrome et l'extension Claude"
+"$PY" "$DOSSIER/outils/verifier_chrome.py" </dev/tty || true
+
 etape "Lancement"
 echo "Claude démarre et ouvre le site http://localhost:8765. Laisse ce terminal ouvert."
 cd "$DOSSIER"
