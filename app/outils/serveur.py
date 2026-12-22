@@ -31,6 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import commun  # noqa: E402
+import questions  # noqa: E402
 import voix  # noqa: E402
 
 ROOT = commun.ROOT
@@ -152,6 +153,7 @@ class Handler(BaseHTTPRequestHandler):
                 "nb_candidatures": len(commun.lire_suivi()),
                 # dernière tâche de chaque type : bilan ou erreur à montrer sur le site
                 "dernieres": {t["type"]: t for t in taches},
+                "questions": questions.ouvertes(),
             })
         if chemin == "/api/dossier":
             return self._json(commun.fichiers_dossier())
@@ -195,7 +197,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(son)
             return None
         if chemin == "/api/profil":
-            return self._json({f: lire_texte(commun.DONNEES / f) for f in FICHIERS_PERSO})
+            return self._json({f: lire_texte(commun.DONNEES / f) for f in [*FICHIERS_PERSO, questions.INFOS.name]})
         if chemin == "/api/candidature":
             d = commun.dossier_candidature((qs.get("dossier") or [""])[0])
             if not d:
@@ -240,7 +242,7 @@ class Handler(BaseHTTPRequestHandler):
         horodatage = dt.datetime.now().strftime("%Y-%m-%d_%H%M%S")
         archive = SETUP / "archives" / f"profil_{horodatage}"
         archive.mkdir(parents=True, exist_ok=True)
-        for nom in FICHIERS_PERSO:
+        for nom in [*FICHIERS_PERSO, questions.INFOS.name]:
             if (commun.DONNEES / nom).is_file():
                 shutil.move(str(commun.DONNEES / nom), str(archive / nom))
         for f in (QUESTIONS, REPONSES):
@@ -286,7 +288,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _enregistrer_profil(self, data):
         nom, texte = data.get("nom"), str(data.get("texte", ""))
-        if nom not in FICHIERS_PERSO:
+        if nom not in [*FICHIERS_PERSO, questions.INFOS.name]:
             raise ValueError("Fichier inconnu")
         if not texte.strip():
             raise ValueError("Le fichier ne peut pas être vide")
@@ -441,6 +443,10 @@ class Handler(BaseHTTPRequestHandler):
 
         if chemin == "/api/profil":
             return self._enregistrer_profil(data)
+
+        if chemin == "/api/question/repondre":
+            questions.repondre(str(data.get("id", "")), str(data.get("reponse", "")))
+            return self._json({"ok": True})
 
         if chemin == "/api/offre/url":
             return self._offre_par_url(str(data.get("url", "")).strip())

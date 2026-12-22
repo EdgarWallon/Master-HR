@@ -5,11 +5,12 @@
 #
 # Sur Mac, installe ce qui manque (Git, Python, Claude Code), télécharge le projet dans
 # ~/Master-HR (ou le met à jour), pose une icône « Master-HR » sur le Bureau et lance Claude
-# avec Chrome activé. Le détail technique va dans ~/Master-HR-installation.log.
+# avec Chrome activé. Les bibliothèques vont dans ~/Master-HR/.venv et le détail technique dans
+# ~/Master-HR/mes_donnees/etat/installation.log : supprimer le dossier enlève tout.
 set -euo pipefail
 DEPOT="https://github.com/EdgarWallon/Master-HR.git"
 DOSSIER="$HOME/Master-HR"
-JOURNAL="$HOME/Master-HR-installation.log"
+JOURNAL="${TMPDIR:-/tmp}/master-hr-installation.log"  # rangé dans le dossier une fois créé
 PAGE_PYTHON="https://www.python.org/ftp/python/3.13.9/python-3.13.9-macos11.pkg"
 export PATH="$HOME/.local/bin:$PATH"
 
@@ -51,6 +52,7 @@ preparer_python() {
   curl -fsSL "$PAGE_PYTHON" -o "${TMPDIR:-/tmp}/python-master-hr.pkg" || stop "Le téléchargement de Python a échoué."
   open "${TMPDIR:-/tmp}/python-master-hr.pkg"
   until PY=$(trouver_python); do sleep 5; done
+  rm -f "${TMPDIR:-/tmp}/python-master-hr.pkg"
 }
 
 # Icône du Bureau : elle ouvre son propre Terminal, met à jour puis lance Master-HR.
@@ -59,7 +61,7 @@ creer_icone() {
   mkdir -p "$HOME/Desktop"
   cat > "$ICONE" <<EOF
 #!/usr/bin/env bash
-export PATH="$(dirname "$PY"):\$HOME/.local/bin:\$PATH"
+export PATH="$DOSSIER/.venv/bin:$(dirname "$PY"):\$HOME/.local/bin:\$PATH"
 cd "$DOSSIER" || exit 1
 git pull -q --ff-only 2>/dev/null || true
 clear
@@ -95,7 +97,16 @@ principal() {
     git clone "$DEPOT" "$DOSSIER" </dev/null >>"$JOURNAL" 2>&1 || stop "Le téléchargement a échoué : vérifie ta connexion."
   fi
   git -C "$DOSSIER" config core.hooksPath .githooks
+  mkdir -p "$DOSSIER/mes_donnees/etat"
+  mv "$JOURNAL" "$DOSSIER/mes_donnees/etat/installation.log" && JOURNAL="$DOSSIER/mes_donnees/etat/installation.log"
   fait "Projet téléchargé"
+  # Les bibliothèques restent dans le dossier du projet.
+  if [ -x "$DOSSIER/.venv/bin/python3" ] || "$PY" -m venv "$DOSSIER/.venv" </dev/null >>"$JOURNAL" 2>&1; then
+    PY="$DOSSIER/.venv/bin/python3"
+    export PATH="$DOSSIER/.venv/bin:$PATH" PIP_NO_CACHE_DIR=1
+  else
+    rm -rf "$DOSSIER/.venv"
+  fi
   # Facultatif : si ça échoue, Master-HR marche quand même.
   "$PY" -m pip install --quiet --disable-pip-version-check -r "$DOSSIER/app/requirements.txt" </dev/null >>"$JOURNAL" 2>&1 \
     && fait "Lettres en Word / PDF" || note "Les lettres resteront en texte."

@@ -41,6 +41,14 @@ accepte-les, l'installation continue ensuite toute seule.
 
 ---
 
+## Tout supprimer
+
+Mets à la corbeille le dossier **Master-HR** et l'icône **Master-HR** du Bureau. Tes données et les
+bibliothèques sont dans ce dossier. Restent Git, Python et Claude Code, qui servent aussi à autre
+chose, et l'historique que Claude Code garde dans le dossier caché `.claude` de ton compte.
+
+---
+
 ## Comment ça marche
 
 **① Démarrage.** Sur le site, tu glisses ton CV, puis 2 à 5 lettres de motivation que tu as

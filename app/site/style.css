@@ -672,3 +672,9 @@ button.fiche-recruteur.actif { border-color: var(--accent); }
   .choix-recruteur, .salon-corps { grid-template-columns: 1fr; }
   .salon-perso { border-right: 0; border-bottom: 1px solid var(--ligne); }
 }
+
+/* question de Claude */
+.question-claude { border: 2px solid var(--accent); }
+.question-claude .surtitre { display: flex; gap: 6px; align-items: center; margin: 0 0 var(--e2); font-size: var(--t-s); font-weight: 700; color: var(--accent-texte); }
+.question-claude label { display: block; font-weight: 600; margin-bottom: var(--e2); }
+.question-claude textarea { width: 100%; }

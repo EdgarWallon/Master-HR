@@ -38,7 +38,9 @@
       "Bash(py app/outils/sources.py:*)",
       "Bash(py app/outils/scanner_ats.py:*)",
       "Bash(py app/outils/generer_lm.py:*)",
-      "Bash(py app/outils/lire_docx.py:*)"
+      "Bash(py app/outils/lire_docx.py:*)",
+      "mcp__claude-in-chrome",
+      "Edit(/mes_donnees/**)"
     ]
   }
 }

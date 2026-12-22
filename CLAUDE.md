@@ -53,12 +53,17 @@ personnelle). `mes_donnees/` = tout ce qui est à la personne (ignoré par git).
 dit `profil.md`, `criteres.md`, `style_LM.md` ou `infos.md`, il s'agit de `mes_donnees/profil.md`,
 etc. Toutes les commandes se lancent depuis la racine du projet.
 
+**Tout ce que tu crées reste dans le dossier du projet** (dans `mes_donnees/`, fichiers temporaires
+compris) : rien sur le Bureau, dans Téléchargements ou ailleurs, pour qu'elle puisse tout
+supprimer d'un coup.
+
 | Fichier | Rôle | Quand le lire |
 |---|---|---|
 | `profil.md` | Qui est la personne, son histoire, ses preuves chiffrées | Toujours |
 | `criteres.md` | Critères durs, alertes, familles de postes, grille de score, journal | Avant de filtrer |
 | `style_LM.md` | Ton, structure, interdits, checklist, exemples | Avant chaque lettre ou réponse |
 | `infos.md` | Champs de formulaire, prétentions affichées, réponses types | Avant de remplir un formulaire |
+| `infos_diverses.md` | Ses réponses à tes questions, et ce qu'elle a ajouté sur la page profil | Toujours, avant de poser une question |
 | `mes_donnees/suivi/suivi.csv` | Tout ce qui a été vu / proposé / préparé / envoyé | Avant de chercher (pas de doublon) |
 | `app/sources.json` (+ `mes_donnees/sources.local.json`) | Où chercher | Avant le sourcing |
 | `mes_donnees/mon_dossier/cv/`, `mes_donnees/mon_dossier/lettres/`, `mes_donnees/mon_dossier/linkedin.json` | Ce que la personne a déposé sur le site | Configuration, vérification d'un fait, upload du CV |
@@ -81,12 +86,13 @@ etc. Toutes les commandes se lancent depuis la racine du projet.
 4. **Ne jamais mentionner** dans une candidature qu'un agent IA trouve les offres ou rédige les
    candidatures, même comme preuve de compétence IA. À « comment utilisez-vous l'IA ? », citer
    seulement l'usage dans son travail (d'après `profil.md`), sinon demander.
-5. Tout élément **sensible ou douteux** d'une réponse (salaire, raison de départ, trou dans le CV,
-   handicap, situation personnelle, chiffre incertain) se demande **avant** de pré-remplir
-   (voir §3.6 : comment poser une question pendant une tâche). Jamais en simple note après coup.
-6. **Questions d'opinion** (« votre avis, pas celui de ChatGPT », « quelle startup du portefeuille
-   est la moins prometteuse », « handwritten », « in your own words ») : demander d'abord ses idées,
-   même en vrac. Ne rédiger seul que si elle le demande explicitement, puis lui faire relire.
+5. **La personne ne parle jamais dans le terminal.** Pas de question, pas de récapitulatif à
+   valider, pas de « réponds-moi » dans le chat : tout passe par le site. Les réponses d'un
+   formulaire se **déduisent** du profil, du CV, des lettres et d'`infos_diverses.md`. Une question
+   n'est posée qu'en dernier recours, sur le site (§3.6).
+6. **Motivation, avis, « in your own words »** : rédiger seul à partir du profil, honnêtement, puis
+   le signaler dans `--a-faire` (« Relis la réponse sur ta motivation »). Ce qui est sensible
+   (handicap, situation personnelle, raison de départ) et facultatif reste vide.
 7. **Salaire** : afficher la fourchette prévue dans `infos.md`, **jamais le plancher réel**.
    Champ optionnel → vide. Info absente → vide, et le signaler.
 8. **Ne pas contourner les protections des sites** : pas d'extraction de clés API cachées dans
@@ -226,7 +232,8 @@ seuls le CV, les lettres, le LinkedIn et le suivi (candidatures passées) resten
    | Grand groupe, PME, métier non tech, reconversion | indeed, apec, wttj, ats |
    | Cadre confirmé hors startup | apec, indeed, wttj |
    | Secteur public | service_public, indeed, apec |
-   Par défaut, `wttj` et `indeed` en tête. 4 à 6 sources suffisent. Un commentaire (`# pourquoi`)
+   **Du plus large au plus précis** : d'abord les grands sites (`wttj`, `indeed`, `apec`), puis
+   les spécialisés (`ats`, `vc`, `stationf`). 4 à 6 sources suffisent. Un commentaire (`# pourquoi`)
    explique l'ordre, pour que la personne puisse le corriger.
    **`infos.md` en dernier** : le site considère le profil prêt quand les 4 fichiers existent.
    Si `mes_donnees/setup/reponses.json` contient `"refaire": true`, le retirer une fois les fichiers à jour.
@@ -286,9 +293,16 @@ moins chère à la plus chère :
    SuccessFactors, iCIMS, Google Careers…) → écarter** (raison « création de compte ») : l'agent
    ne crée pas de compte et ces formulaires ne se pré-remplissent pas. Noter l'ATS dans la carte
    (`source`).
-4. Garder les **N meilleures** (une par entreprise, jamais une offre déjà dans le suivi).
-   Mieux vaut moins que des offres moyennes : s'il n'y en a que 2 bonnes, en proposer 2 et le
-   dire dans le résumé.
+4. Garder les **N meilleures** (une par entreprise, jamais une offre déjà proposée ou postulée).
+   **Une recherche ne se termine jamais à zéro offre** (`tache.py terminer` le refuse). S'il n'y a
+   pas N bons matchs, élargir par paliers jusqu'à avoir de quoi proposer :
+   a. les autres sources du plan, même en pause, puis les offres plus anciennes ;
+   b. des mots-clés voisins (synonymes, anglais / français, métiers proches), sans la `consigne` ;
+   c. des critères assouplis (salaire, expérience, lieu), y compris des offres que **tu** avais
+      écartées (jamais celles qu'**elle** a passées, ni les entreprises exclues).
+   Ce qui n'est pas un bon match porte `"approche": true` et un `"ecart"` franc en une phrase
+   (« Ils demandent 5 ans, tu en as 1,5 »). Au moins **une** carte, toujours. Seule exception :
+   aucune source lisible → `erreur` avec ce qu'elle doit faire.
 5. Écrire les cartes dans `mes_donnees/offres/cartes_a_proposer.json` (format dans `app/outils/tache.py`) :
    `pourquoi` = 2–3 puces liant l'offre à des **preuves** de `profil.md` et aux **priorités** classées
    (« coche ta priorité n° 1 : … ») ; `demande` = les 3
@@ -333,7 +347,9 @@ pré-rempli le formulaire.
    - `lettre.md` — **seulement si** le formulaire a un champ lettre (en-tête `---` de `style_LM.md`).
    Suivre **strictement** `style_LM.md`, passer sa checklist, réécrire tant qu'un point échoue.
    Lettre en pièce jointe → `python app/outils/generer_lm.py mes_donnees/candidatures/<dossier>/lettre.md`.
-4. **Question sensible ou d'opinion** (règles 5 et 6) → §3.6, avant de remplir.
+4. **Ne rien lui demander** si ça se déduit (règles 5 et 6). CV : joindre le plus récent de
+   `mes_donnees/mon_dossier/cv/` sans demander ; s'il lui manque son poste actuel, le dire dans
+   `--a-faire`. Profil loin de ce qu'exige l'offre : le dire dans `--resume`, et préparer quand même.
 5. `progres` « Je remplis le formulaire dans Chrome », dans l'onglet ouvert à l'étape 1 :
    - **joindre le CV** de `mes_donnees/mon_dossier/cv/` avec `file_upload` (chemin absolu du fichier) ;
    - remplir **tous** les champs avec `infos.md` (identité, email, téléphone, LinkedIn, lieu…) ;
@@ -369,12 +385,17 @@ un message de 4 à 6 lignes, dans son style, qui rappelle le poste et la date d'
 La personne peut annuler depuis le site. Si `tache.py` répond « Tâche … annulée », s'arrêter là
 (ne plus rien remplir), puis relancer `attendre.py`.
 
-### 3.6 Poser une question pendant une tâche
-Tu ne peux pas attendre une réponse sur le site. Donc :
-- Pose la question **dans le chat** (le terminal ou l'app Claude où tu tournes), et en parallèle
-  `progres <id> "J'ai une question pour toi dans Claude : …"` pour qu'elle la voie sur le site.
-- Attends sa réponse dans le chat avant de pré-remplir la partie concernée. Ne relance pas
-  `attendre.py` tant que la tâche n'est pas finie.
+### 3.6 Poser une question pendant une tâche (dernier recours)
+Seulement si un champ **obligatoire** ne peut être ni déduit ni laissé vide (préavis jamais
+indiqué, autorisation de travail dans un nouveau pays…). Relire d'abord `infos_diverses.md`.
+Remplir d'abord tout le reste, puis, **en arrière-plan** (`run_in_background: true`, `timeout`
+7200000) :
+```
+python app/outils/tache.py question <id> "Quel est ton préavis ?" --aide "Skello le demande."
+```
+La question s'affiche en haut du site, la réponse revient dans la sortie de la commande et est
+gardée dans `infos_diverses.md`. Trois questions au plus par tâche, une par commande. Ne relance
+pas `attendre.py` tant que la tâche n'est pas finie. Jamais de question dans le terminal.
 
 ### 3.7 Utilisation en chat (sans le site)
 Tout reste possible en parlant directement : « Lance la configuration » (= §3.1 puis
@@ -543,7 +564,7 @@ Si c'est un mot-clé de recherche, mettre à jour le bloc `mots-cles` / `mots-ex
 |---|---|
 | `python app/outils/demarrer.py` | Lance le site s'il ne tourne pas et l'ouvre (appelé par le hook). |
 | `python app/outils/attendre.py` | **En arrière-plan.** Attend une tâche du site, l'affiche, s'arrête. |
-| `python app/outils/tache.py progres / cartes / terminer / erreur / liste` | Rendre compte au site. |
+| `python app/outils/tache.py progres / cartes / question / terminer / erreur / liste` | Rendre compte au site. |
 | `python app/outils/serveur.py` | Le site seul, au premier plan (`--port N`, `--no-browser`). |
 | `python app/outils/sources.py plan / noter` | Ordre des sources de la personne, et où reprendre chacune (page, date de dernière visite). |
 | `python app/outils/scanner_ats.py` | API Ashby / Lever / Greenhouse de `sources*.json`. `--entreprise <slug>`, `--tout`. |
