@@ -80,6 +80,22 @@ def etape() -> str:
     return "depot_fini"
 
 
+def _questions_avec_offre(taches: list[dict]) -> list[dict]:
+    """Chaque question sait à quelle offre elle se rapporte, pour s'afficher juste en dessous."""
+    ouvertes = questions.ouvertes()
+    if not ouvertes:
+        return []
+    cartes, par_id = commun.lire_cartes(), {t["id"]: t for t in taches}
+    sortie = []
+    for q in ouvertes:
+        t = par_id.get(q["tache"], {})
+        cid = t.get("params", {}).get("id") or next(iter((t.get("resultat") or {}).get("cartes", [])), "")
+        c = cartes.get(cid, {})
+        sortie.append({**q, "offre": cid,
+                       "titre": " — ".join(x for x in (c.get("entreprise"), c.get("poste")) if x)})
+    return sortie
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "MasterHR"
 
@@ -153,7 +169,7 @@ class Handler(BaseHTTPRequestHandler):
                 "nb_candidatures": len(commun.lire_suivi()),
                 # dernière tâche de chaque type : bilan ou erreur à montrer sur le site
                 "dernieres": {t["type"]: t for t in taches},
-                "questions": questions.ouvertes(),
+                "questions": _questions_avec_offre(taches),
             })
         if chemin == "/api/dossier":
             return self._json(commun.fichiers_dossier())

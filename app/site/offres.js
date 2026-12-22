@@ -1,4 +1,4 @@
-import { api, echapper, toast, surEtat, icone, etatVide, journal } from "./commun.js";
+import { api, echapper, toast, surEtat, icone, etatVide, journal, placerQuestion } from "./commun.js";
 
 let cartes = [];
 let signature = "";
@@ -74,11 +74,12 @@ function rendreListes() {
   $("bloc-pretes").hidden = !pretes.length;
   $("nb-prep").textContent = prep.length;
   $("nb-pretes").textContent = pretes.length;
+  const tapait = document.activeElement?.id === "reponse-claude";
   $("liste-prep").innerHTML = prep.map(c => {
     const t = c.preparation;
     const msg = t?.progression?.at(-1)?.msg || (t?.statut === "en_attente" ? "En attente : Claude va s’y mettre dès qu’il est libre" : "Démarrage…");
     const err = t?.statut === "erreur";
-    return `<div class="prep${err ? " en-erreur" : ""}">${err ? icone("alerte") : '<div class="roue"></div>'}<div class="txt"><strong>${echapper(c.entreprise)} — ${echapper(c.poste)}</strong>
+    return `<div class="prep${err ? " en-erreur" : ""}" data-prep="${echapper(c.id)}">${err ? icone("alerte") : '<div class="roue"></div>'}<div class="txt"><strong>${echapper(c.entreprise)} — ${echapper(c.poste)}</strong>
       <div${err ? ' class="erreur"' : ""}>${echapper(err ? "Problème : " + msg : msg)}</div></div>
       ${err ? `<button type="button" data-reessayer="${echapper(c.id)}">${icone("relancer")} Réessayer</button>` : ""}</div>`;
   }).join("");
@@ -96,6 +97,8 @@ function rendreListes() {
         </div>
       </div></div>`;
   }).join("");
+  placerQuestion();  // la liste vient d'être redessinée
+  if (tapait) document.getElementById("reponse-claude")?.focus();
 }
 
 async function charger() {

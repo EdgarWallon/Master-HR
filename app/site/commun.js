@@ -252,18 +252,46 @@ function prevenir(e) {
   suivies = Object.fromEntries(taches.map(t => [t.id, t.statut]));
 }
 
-// ---------- question de Claude : une case en haut de la page, jamais dans le terminal ----------
+// ---------- question de Claude : dans l'onglet Offres, sous l'offre concernée ----------
+let zoneQuestion = null;  // gardée en mémoire : ce qui est en train d'être écrit survit aux rafraîchissements
+let renvoi = null;        // sur les autres pages : un lien vers la question
+
+export function placerQuestion() {
+  if (!zoneQuestion) return;
+  const ligne = zoneQuestion.dataset.offre && document.querySelector(`[data-prep="${CSS.escape(zoneQuestion.dataset.offre)}"]`);
+  const recherche = document.getElementById("carte-recherche");
+  if (ligne) { if (ligne.nextElementSibling !== zoneQuestion) ligne.after(zoneQuestion); }
+  else if (recherche) { if (recherche.nextElementSibling !== zoneQuestion) recherche.after(zoneQuestion); }
+  if (!zoneQuestion.dataset.vue && zoneQuestion.isConnected) {
+    zoneQuestion.dataset.vue = "1";
+    zoneQuestion.scrollIntoView({ block: "center" });
+  }
+}
+
 function majQuestion(e) {
   const q = e?.questions?.[0];
-  let zone = document.getElementById("question-claude");
-  if (zone?.dataset.id === q?.id) return;  // ne pas effacer ce qui est en train d'être écrit
-  zone?.remove();
+  if (renvoi && renvoi.dataset.id !== q?.id) { renvoi.remove(); renvoi = null; }
+  if (zoneQuestion && zoneQuestion.dataset.id !== q?.id) { zoneQuestion.remove(); zoneQuestion = null; }
   if (!q) return;
-  zone = document.createElement("form");
-  zone.id = "question-claude";
+  if (!document.getElementById("zone-paquet")) {  // pas l'onglet Offres
+    if (renvoi) return;
+    renvoi = document.createElement("p");
+    renvoi.className = "bandeau";
+    renvoi.dataset.id = q.id;
+    renvoi.innerHTML = `${icone("bulle")}<span><strong>Claude a une question${q.titre ? ` sur ${echapper(q.titre)}` : ""}.</strong> <a href="offres.html">Répondre</a></span>`;
+    document.querySelector("main")?.prepend(renvoi);
+    return;
+  }
+  if (!zoneQuestion) zoneQuestion = formulaireQuestion(q);
+  placerQuestion();
+}
+
+function formulaireQuestion(q) {
+  const zone = document.createElement("form");
   zone.dataset.id = q.id;
+  zone.dataset.offre = q.offre || "";
   zone.className = "carte question-claude";
-  zone.innerHTML = `<p class="surtitre">${icone("bulle")} Claude a besoin d'une précision</p>
+  zone.innerHTML = `<p class="surtitre">${icone("bulle")} Claude a besoin d'une précision${q.titre ? ` pour ${echapper(q.titre)}` : ""}</p>
     <label for="reponse-claude">${echapper(q.question)}</label>
     ${q.aide ? `<p class="sous-titre">${echapper(q.aide)}</p>` : ""}
     <textarea id="reponse-claude" rows="3" placeholder="Même en vrac"></textarea>
@@ -282,8 +310,7 @@ function majQuestion(e) {
     if (v) envoyer(v);
   });
   zone.querySelector("[data-ignorer]").addEventListener("click", () => envoyer(""));
-  document.querySelector("main")?.prepend(zone);
-  zone.scrollIntoView({ block: "nearest" });
+  return zone;
 }
 
 // ---------- barre du haut + état de Claude (partagés par toutes les pages) ----------

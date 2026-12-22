@@ -204,9 +204,12 @@ seuls le CV, les lettres, le LinkedIn et le suivi (candidatures passées) resten
    `boites_reve` → blocs `entreprises-exclues` / `entreprises-reve` ; `plancher` → `criteres.md` ;
    fourchette affichée (plancher +10 à +20 %, arrondie) et seuil d'exception (+25 %) → `infos.md`
    et `criteres.md`, à signaler dans le résumé pour qu'elle puisse corriger.
-2. **Points flous ou contradictoires ?** Ajouter à `mes_donnees/setup/questions.json` de nouveaux thèmes
-   portant `"serie": 2` (5 à 10 questions max, ids nouveaux, garder la série 1), remettre
-   `"terminee": false` dans `mes_donnees/setup/reponses.json`, puis `terminer --resume "Encore 6 petites
+2. **Une seule relance, et seulement si le profil est impossible à écrire sans.** Si
+   `questions.json` contient déjà un thème `"serie": 2`, ne plus rien demander : passer à l'étape 3
+   avec ce que tu as. Ne jamais reposer, même reformulée, une question déjà répondue, passée ou
+   « je ne sais pas ». Sinon ajouter à `mes_donnees/setup/questions.json` de nouveaux thèmes
+   portant `"serie": 2` (3 à 5 questions max, ids nouveaux, garder la série 1), remettre
+   `"terminee": false` dans `mes_donnees/setup/reponses.json`, puis `terminer --resume "Encore 3 petites
    questions pour être précis"`. Le site la renvoie à l'entretien ; à son prochain « J'ai
    terminé », tu recevras une nouvelle tâche `generer_profil`.
 3. Sinon, `progres` à chaque fichier, et générer à partir des modèles de `app/modeles/` (structure
@@ -393,7 +396,7 @@ Remplir d'abord tout le reste, puis, **en arrière-plan** (`run_in_background: t
 ```
 python app/outils/tache.py question <id> "Quel est ton préavis ?" --aide "Skello le demande."
 ```
-La question s'affiche en haut du site, la réponse revient dans la sortie de la commande et est
+La question s'affiche dans l'onglet Offres, sous l'offre concernée, la réponse revient dans la sortie de la commande et est
 gardée dans `infos_diverses.md`. Trois questions au plus par tâche, une par commande. Ne relance
 pas `attendre.py` tant que la tâche n'est pas finie. Jamais de question dans le terminal.
 

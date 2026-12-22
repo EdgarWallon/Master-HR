@@ -26,10 +26,17 @@ let reaction = "";
 const conseille = () => RECRUTEURS[questions?.recruteur] ? questions.recruteur : "creatif";
 const cleRecruteur = () => RECRUTEURS[choisi] ? choisi : conseille();
 
+// Relance de Claude (série 2) : on ne montre que les nouvelles questions, jamais celles déjà faites.
+const serieDe = t => t.serie ?? questions.serie ?? 1;
+const derniereSerie = () => Math.max(1, ...(questions?.themes || []).map(serieDe));
+const enRelance = () => !etat.terminee && derniereSerie() > 1;
+const themesAPoser = () => (questions?.themes || []).filter(t => !enRelance() || serieDe(t) === derniereSerie());
+const aPoser = () => themesAPoser().flatMap(t => t.questions || []);
+
 // Une question principale et ses précisions facultatives (« Autre chose ? ») vont ensemble.
 function tours() {
   const groupes = [];
-  for (const q of toutesLesQuestions().filter(visible)) {
+  for (const q of aPoser().filter(visible)) {
     if (q.facultatif && groupes.length) groupes.at(-1).push(q); else groupes.push([q]);
   }
   return groupes;
@@ -57,7 +64,9 @@ function choixRecruteur() {
 function rendreRecruteur() {
   const r = RECRUTEURS[cleRecruteur()];
   if (!demarre) {
-    app.innerHTML = `<h1>Ton entretien</h1><p class="sous-titre">${echapper(questions.intro || "")}</p>
+    app.innerHTML = `<h1>${enRelance() ? "Encore quelques précisions" : "Ton entretien"}</h1><p class="sous-titre">${echapper(enRelance()
+      ? `Tes réponses sont bien enregistrées. Claude a ${tours().length} nouvelle(s) question(s), et c'est tout.`
+      : questions.intro || "")}</p>
       <div class="carte">${choixRecruteur()}
       <div class="nav-etapes"><button type="button" class="discret" data-mode="formulaire">Je préfère le formulaire</button>
       <button type="button" class="primaire grand" id="commencer">Commencer avec ${r.nom} ${icone("flecheDroite")}</button></div></div>`;
@@ -80,7 +89,7 @@ function rendreRecruteur() {
         <div class="onde" aria-hidden="true">${"<i></i>".repeat(9)}</div>
         <button type="button" class="discret" id="repeter">${icone("relancer")} Répéter</button></div>
       <div class="salon-fil">${passe}
-        ${reaction ? `<p class="bulle lui">${echapper(reaction)}</p>` : tour === 0 ? `<p class="bulle lui">${echapper(r.accroche)}</p>` : ""}
+        ${reaction ? `<p class="bulle lui">${echapper(reaction)}</p>` : tour === 0 ? `<p class="bulle lui">${echapper(accroche(r))}</p>` : ""}
         <div class="question-courante" aria-live="polite">${groupe.map(champ).join("")}</div>
         ${astuceDictee(groupe)}</div>
     </div>
@@ -94,11 +103,13 @@ function rendreRecruteur() {
   majProgression();
 }
 
+const accroche = r => enRelance() ? "J'ai juste quelques précisions à te demander." : r.accroche;
+
 function direQuestion() {
   if (!son || !demarre) return;
   const groupe = tours()[tour];
   if (!groupe) return;
-  const debut = tour === 0 && !reaction ? RECRUTEURS[cleRecruteur()].accroche : reaction;
+  const debut = tour === 0 && !reaction ? accroche(RECRUTEURS[cleRecruteur()]) : reaction;
   const salon = () => app.querySelector(".salon");
   parler(`${debut} ${groupe[0].label}`.trim(), cleRecruteur(),
     { debut: () => salon()?.classList.add("parle"), fin: () => salon()?.classList.remove("parle") });
@@ -143,7 +154,7 @@ function visible(q) {
 const compte = q => visible(q) && !q.facultatif;
 
 function majProgression() {
-  const qs = toutesLesQuestions().filter(compte);
+  const qs = aPoser().filter(compte);
   const faites = qs.filter(q => !valeurVide(reponses[q.id])).length;
   const barre = document.querySelector(".progression > div");
   if (barre) barre.style.width = qs.length ? `${(100 * faites) / qs.length}%` : "0";
@@ -314,7 +325,7 @@ function rendre() {
   }
   const termine = !!etat.terminee;
   if (mode === "recruteur" && !termine) return rendreRecruteur();
-  const series = [...new Set(questions.themes.map(t => t.serie ?? questions.serie ?? 1))];
+  const series = [...new Set(themesAPoser().map(serieDe))];
   let html = `<h1>${echapper(questions.titre || "Entretien de configuration")}</h1>
     <p class="sous-titre">${echapper(questions.intro || "")}</p>`;
   if (termine) {
@@ -324,8 +335,8 @@ function rendre() {
   if (!termine) html += `<p><button type="button" data-mode="recruteur">${icone("bulle")} Le faire avec un recruteur</button></p>`;
   html += `<div class="progression" aria-hidden="true"><div></div></div>`;
   for (const s of series) {
-    if (series.length > 1) html += `<div class="serie-titre">${s === 1 ? "Première série" : `Questions de relance (série ${s})`}</div>`;
-    for (const t of questions.themes.filter(t => (t.serie ?? questions.serie ?? 1) === s)) {
+    if (series.length > 1 || enRelance()) html += `<div class="serie-titre">${s === 1 ? "Première série" : `Questions de relance (série ${s})`}</div>`;
+    for (const t of themesAPoser().filter(t => serieDe(t) === s)) {
       html += `<section class="carte theme" data-theme="${echapper(t.id)}">
         <h2>${echapper(t.titre)} <span class="compte"></span></h2>
         ${t.description ? `<p class="desc">${echapper(t.description)}</p>` : ""}
@@ -344,7 +355,7 @@ function rendre() {
       <button id="terminer" type="button" class="primaire">${icone("coche")} ${termine ? "Terminé" : "J'ai terminé"}</button>
     </div>`;
   app.innerHTML = html;
-  toutesLesQuestions().forEach(majEtatQuestion);
+  aPoser().forEach(majEtatQuestion);
   majVisibilite();
   majProgression();
 }
@@ -420,7 +431,7 @@ app.addEventListener("click", async ev => {
   if (b.id === "suiv") { allerA(etape + 1); return; }
   if (b.id === "tout") { toutVoir = !toutVoir; majEtapes(); return; }
   if (b.id === "terminer") {
-    const vides = toutesLesQuestions().filter(q => compte(q) && valeurVide(reponses[q.id])).length;
+    const vides = aPoser().filter(q => compte(q) && valeurVide(reponses[q.id])).length;
     if (vides && !confirm(`Il reste ${vides} question(s) sans réponse. Terminer quand même ? (Tu pourras compléter plus tard.)`)) return;
     seTaire();
     if (await sauver({ terminee: true })) location.href = "index.html";
