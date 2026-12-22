@@ -38,12 +38,19 @@ def main():
     e = sub.add_parser("erreur"); e.add_argument("id"); e.add_argument("message")
     sub.add_parser("liste")
     a = ap.parse_args()
+    try:
+        executer(a)
+    except commun.TacheAnnulee as ex:
+        sys.exit(str(ex))
 
+
+def executer(a):
     if a.cmd == "progres":
         commun.maj_tache(a.id, message=a.message)
         print("ok")
     elif a.cmd == "cartes":
         cartes = json.loads(Path(a.fichier).read_text(encoding="utf-8"))
+        commun.maj_tache(a.id)  # refuse tout de suite si la personne a annulé
         ids = commun.ajouter_cartes(cartes)
         tache = commun.maj_tache(a.id, message=f"{len(ids)} offre(s) prête(s) à découvrir")
         res = tache.get("resultat") or {}

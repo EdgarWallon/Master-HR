@@ -1,4 +1,4 @@
-import { api, echapper, markdown, toast, LIBELLES_STATUT, icone, etatVide } from "./commun.js";
+import { api, echapper, markdown, toast, LIBELLES_STATUT, icone, etatVide, surEtat } from "./commun.js";
 
 const ENVOYEES = ["envoyee", "entretien", "offre", "refus", "sans_reponse"];
 const FILTRES = ["tous", "proposee", "a_preparer", "pret", "envoyee", "entretien", "offre", "refus", "sans_reponse", "shortlist", "ecartee"];
@@ -11,6 +11,35 @@ let tri = { col: "date_vue", sens: -1 };
 let courant = null;
 let detail = null;
 let onglet = "offre";
+let cartes = [];
+let vueColonnes = false;
+try { vueColonnes = localStorage.getItem("mhr-vue") === "colonnes"; } catch {}
+
+const COLONNES_VUE = [["À découvrir", ["proposee", "shortlist"]], ["En préparation", ["a_preparer"]], ["À envoyer", ["pret"]],
+  ["Envoyées", ["envoyee", "sans_reponse"]], ["Entretiens", ["entretien", "offre"]], ["Refus", ["refus"]]];
+
+function colonnes(vues) {
+  $("colonnes").innerHTML = COLONNES_VUE.map(([titre, statutsCol]) => {
+    const l = vues.filter(x => statutsCol.includes(x.statut));
+    return `<section><h2>${titre} <span>${l.length}</span></h2>${l.map(x => `<button type="button" class="vignette${relanceDue(x) ? " a-relancer" : ""}" data-id="${echapper(x.id)}">
+      <strong>${echapper(x.entreprise)}</strong><span>${echapper(x.poste)}</span>${relanceDue(x) ? "<em>À relancer</em>" : ""}</button>`).join("")}</section>`;
+  }).join("");
+}
+
+function statistiques() {
+  const envoyees = lignes.filter(l => ENVOYEES.includes(l.statut));
+  const reponses = envoyees.filter(l => ["entretien", "offre", "refus"].includes(l.statut)).length;
+  const entretiens = envoyees.filter(l => ["entretien", "offre"].includes(l.statut)).length;
+  const taux = n => envoyees.length ? `${Math.round(100 * n / envoyees.length)} %` : "—";
+  const compter = liste => Object.entries(liste.reduce((t, k) => (t[k] = (t[k] || 0) + 1, t), {})).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const barres = (titre, paires, vide) => `<div><h3>${titre}</h3>${paires.length ? paires.map(([k, n]) =>
+    `<div class="barre-stat"><span>${echapper(k)}</span><i style="width:${Math.round(100 * n / paires[0][1])}%"></i><b>${n}</b></div>`).join("") : `<p class="absent">${vide}</p>`}</div>`;
+  const source = Object.fromEntries(cartes.map(c => [c.id, c.source]));
+  const raisons = lignes.filter(l => l.raison.startsWith("Passée par toi : ")).flatMap(l => l.raison.slice(17).split(", "));
+  $("stats").innerHTML = `<p><strong>${taux(reponses)}</strong> de réponses · <strong>${taux(entretiens)}</strong> d'entretiens, sur ${envoyees.length} candidature(s) envoyée(s).</p>
+    <div class="deux">${barres("D'où viennent tes candidatures", compter(envoyees.map(l => source[l.id] || "Autre")), "Rien d'envoyé pour l'instant.")}
+    ${barres("Pourquoi tu passes", compter(raisons), "Aucune raison notée pour l'instant.")}</div>`;
+}
 
 const $ = id => document.getElementById(id);
 
@@ -59,7 +88,7 @@ function boutonsFiltres() {
 function tableau() {
   const q = $("recherche").value.trim().toLowerCase();
   let vues = lignes.filter(l =>
-    (filtre === "tous" || (filtre === "actives" ? l.statut !== "ecartee" : l.statut === filtre)) &&
+    (vueColonnes || filtre === "tous" || (filtre === "actives" ? l.statut !== "ecartee" : l.statut === filtre)) &&
     (!q || `${l.entreprise} ${l.poste} ${l.lieu} ${l.notes} ${l.raison}`.toLowerCase().includes(q))
   );
   vues.sort((a, b) => {
@@ -71,6 +100,12 @@ function tableau() {
     if (th.dataset.tri === tri.col) th.setAttribute("aria-sort", tri.sens > 0 ? "ascending" : "descending");
     else th.removeAttribute("aria-sort");
   });
+  colonnes(vues);
+  $("colonnes").hidden = !vueColonnes;
+  document.querySelector(".tableau-wrap").hidden = vueColonnes;
+  $("filtres").hidden = vueColonnes;
+  $("vue").textContent = vueColonnes ? "Vue en tableau" : "Vue en colonnes";
+  $("vue").setAttribute("aria-pressed", vueColonnes);
   if (!vues.length) {
     $("lignes").innerHTML = `<tr><td colspan="8" class="vide">Aucune candidature ne correspond${q ? ` à « ${echapper(q)} »` : " à ce filtre"}.</td></tr>`;
     return;
@@ -101,10 +136,16 @@ function rendreVide(configFaite) {
         action: `<a class="bouton primaire" href="index.html">Créer mon profil ${icone("flecheDroite")}</a>` });
 }
 
-function toutRendre() { compteurs(); boutonsFiltres(); tableau(); }
+function toutRendre() { compteurs(); boutonsFiltres(); tableau(); statistiques(); }
 
+let signature = "";
 async function charger() {
-  const d = await api("/api/suivi");
+  const [d, c] = await Promise.all([api("/api/suivi"), api("/api/cartes")]);
+  const sig = JSON.stringify([d, c.map(x => x.source)]);
+  if (sig === signature) return;
+  signature = sig;
+  cartes = c;
+  if (courant) courant = d.lignes.find(l => l.id === courant.id) || courant;
   lignes = d.lignes; statuts = d.statuts; aujourdhui = d.aujourdhui;
   toutRendre();
   const e = await api("/api/etat");
@@ -117,12 +158,23 @@ async function charger() {
 // ---------- panneau de détail ----------
 function contenuOnglet() {
   const c = $("d-contenu");
+  if (onglet === "relance") {
+    const envoyee = courant.statut === "envoyee";
+    c.innerHTML = !envoyee ? `<p class="absent">La relance concerne les candidatures envoyées et sans réponse.</p>` : `
+      <p>Prochaine relance : <strong>${dateCourte(courant.relance_le) || "—"}</strong></p>
+      ${detail?.relance ? markdown(detail.relance) : "<p class=\"absent\">Pas encore de message. Claude peut l'écrire dans ton style ; c'est toi qui l'envoies.</p>"}
+      <p><button type="button" data-relance="preparer">${detail?.relance ? "Réécrire le message" : "Écrire la relance"}</button>
+      <button type="button" class="primaire" data-relance="faite">J'ai relancé</button></p>`;
+    return;
+  }
   if (onglet === "notes") {
     const l = courant;
-    c.innerHTML = `<table>
+    c.innerHTML = `<label for="notes-libres" class="libelle">Mes notes (contact, date d'entretien, impressions)</label>
+      <textarea id="notes-libres">${echapper(l.notes)}</textarea>
+      <p><button type="button" id="garder-notes">Enregistrer les notes</button></p><table>
       ${[["Contrat", l.contrat], ["Lieu", l.lieu], ["Langue", l.langue], ["Salaire", l.salaire], ["Score", l.score],
          ["Vue le", l.date_vue], ["Envoyée le", l.date_envoi], ["Relance le", l.relance_le], ["Raison", l.raison],
-         ["Notes", l.notes], ["Dossier", l.dossier]]
+         ["Dossier", l.dossier]]
         .map(([k, v]) => `<tr><th>${k}</th><td>${echapper(v) || '<span class="absent">—</span>'}</td></tr>`).join("")}
     </table>`;
     return;
@@ -157,7 +209,7 @@ async function ouvrir(id) {
       $("d-fichiers").innerHTML = detail.fichiers.map(f =>
         `<a class="bouton discret" href="/fichiers/${encodeURIComponent(detail.dossier)}/${encodeURIComponent(f)}" target="_blank">${echapper(f.endsWith(".pdf") ? "PDF" : "Word")} : ${echapper(f)}</a>`).join(" ");
     } catch (err) {
-      detail = { offre: null, reponses: null, lettre: null, fichiers: [] };
+      detail = { offre: null, reponses: null, lettre: null, relance: null, fichiers: [] };
       toast(err.message);
     }
     contenuOnglet();
@@ -178,6 +230,34 @@ $("lignes").addEventListener("click", e => {
 $("lignes").addEventListener("keydown", e => {
   const tr = e.target.closest("tr[data-id]");
   if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); ouvrir(tr.dataset.id); }
+});
+$("colonnes").addEventListener("click", e => {
+  const b = e.target.closest("[data-id]");
+  if (b) ouvrir(b.dataset.id);
+});
+$("vue").addEventListener("click", () => {
+  vueColonnes = !vueColonnes;
+  try { localStorage.setItem("mhr-vue", vueColonnes ? "colonnes" : "tableau"); } catch {}
+  tableau();
+});
+$("d-contenu").addEventListener("click", async e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  try {
+    if (b.id === "garder-notes") {
+      const r = await api("/api/suivi/notes", { id: courant.id, notes: $("notes-libres").value });
+      Object.assign(courant, r.ligne);
+      toast("Notes enregistrées");
+    } else if (b.dataset.relance === "preparer") {
+      await api("/api/relance/preparer", { id: courant.id });
+      toast("Claude écrit ta relance, je te préviens quand elle est là", { duree: 4000 });
+    } else if (b.dataset.relance === "faite") {
+      const r = await api("/api/relance/faite", { id: courant.id });
+      Object.assign(courant, r.ligne);
+      toast("Noté. Prochaine relance dans 10 jours.");
+      contenuOnglet(); toutRendre();
+    }
+  } catch (err) { toast(err.message); }
 });
 $("filtres").addEventListener("click", e => {
   const b = e.target.closest("button[data-filtre]");
@@ -210,6 +290,18 @@ $("d-statut").addEventListener("change", async e => {
   } catch (err) {
     toast("Échec : " + err.message);
     e.target.value = courant.statut;
+  }
+});
+
+// la page suit le travail de Claude sans rechargement
+let relanceVue = "";
+surEtat(async etat => {
+  charger().catch(() => {});
+  const t = etat.dernieres?.preparer_relance;
+  if (t?.statut === "terminee" && t.id !== relanceVue && courant?.id === t.params.id && courant.dossier) {
+    relanceVue = t.id;
+    detail = await api(`/api/candidature?dossier=${encodeURIComponent(courant.dossier)}`);
+    if (onglet === "relance") contenuOnglet();
   }
 });
 

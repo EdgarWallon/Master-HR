@@ -45,6 +45,8 @@ TYPES_TACHES = {
     "refaire_entretien": "Préparer un nouvel entretien",
     "chercher_offres": "Chercher des offres",
     "preparer_candidature": "Préparer la candidature",
+    "preparer_url": "Préparer l'offre que tu as collée",
+    "preparer_relance": "Écrire ta relance",
 }
 
 
@@ -216,6 +218,19 @@ def changer_statut(id_: str, statut: str, raison: str | None = None, notes: str 
     raise KeyError(f"Aucune ligne avec l'id {id_!r} dans suivi.csv")
 
 
+def noter_relance(id_: str) -> dict:
+    """La personne a relancé : prochaine relance dans DELAI_RELANCE jours, trace dans les notes."""
+    with verrou("suivi"):
+        lignes = lire_suivi()
+        for r in lignes:
+            if r["id"] == id_ and r["statut"] == "envoyee":
+                r["relance_le"] = (dt.date.today() + dt.timedelta(days=DELAI_RELANCE)).isoformat()
+                r["notes"] = f"{r['notes']} · Relancé le {aujourdhui()}".strip(" ·")
+                ecrire_suivi(lignes)
+                return r
+    raise KeyError("Aucune candidature envoyée à relancer avec cet id")
+
+
 def ajouter(ligne: dict, remplacer: bool = False) -> dict:
     ligne = {c: str(ligne.get(c, "") or "") for c in COLONNES}
     if not ligne["id"]:
@@ -249,7 +264,8 @@ def lire_taches() -> list[dict]:
     return lire_json(TACHES, [])
 
 
-def creer_tache(type_: str, params: dict | None = None) -> dict:
+def creer_tache(type_: str, params: dict | None = None, delai: int = 0) -> dict:
+    """`delai` : secondes pendant lesquelles Claude ne prend pas la tâche (le temps d'annuler)."""
     if type_ not in TYPES_TACHES:
         raise ValueError(f"Type de tâche inconnu : {type_}")
     params = params or {}
@@ -262,9 +278,26 @@ def creer_tache(type_: str, params: dict | None = None) -> dict:
         t = {"id": uuid.uuid4().hex[:8], "type": type_, "titre": TYPES_TACHES[type_], "params": params,
              "statut": "en_attente", "cree": maintenant(), "maj": maintenant(), "progression": [],
              "resultat": None}
+        if delai:
+            t["pas_avant"] = time.time() + delai
         taches.append(t)
         ecrire_json(TACHES, taches[-200:])
         return t
+
+
+class TacheAnnulee(Exception):
+    pass
+
+
+def annuler_tache(id_: str) -> dict:
+    with verrou():
+        taches = lire_taches()
+        for t in taches:
+            if t["id"] == id_ and t["statut"] in ("en_attente", "en_cours", "annulee"):
+                t.update(statut="annulee", maj=maintenant())
+                ecrire_json(TACHES, taches)
+                return t
+    raise KeyError("Cette demande est déjà terminée")
 
 
 def maj_tache(id_: str, **champs) -> dict:
@@ -272,6 +305,8 @@ def maj_tache(id_: str, **champs) -> dict:
         taches = lire_taches()
         for t in taches:
             if t["id"] == id_:
+                if t["statut"] == "annulee":
+                    raise TacheAnnulee(f"Tâche {id_} annulée par la personne : arrête-la et relance attendre.py")
                 msg = champs.pop("message", None)
                 if msg:
                     t["progression"].append({"t": maintenant(), "msg": msg})
@@ -292,7 +327,7 @@ def prendre_tache() -> dict | None:
         if cible:
             cible["reprise"] = True
         else:
-            cible = next((t for t in taches if t["statut"] == "en_attente"), None)
+            cible = next((t for t in taches if t["statut"] == "en_attente" and t.get("pas_avant", 0) <= time.time()), None)
         if not cible:
             return None
         cible["statut"] = "en_cours"

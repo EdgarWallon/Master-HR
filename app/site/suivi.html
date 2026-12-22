@@ -17,10 +17,13 @@
     <div id="vide-suivi"></div>
     <div id="contenu-suivi">
     <div class="compteurs" id="compteurs"></div>
+    <details class="carte stats"><summary>Ce qui marche pour toi</summary><div id="stats"></div></details>
     <div class="outils-tableau">
       <div class="champ-recherche" data-icone="recherche"><input type="search" id="recherche" placeholder="Entreprise, poste…" aria-label="Rechercher une entreprise ou un poste"></div>
       <div class="filtres" id="filtres" role="group" aria-label="Filtrer par statut"></div>
+      <button type="button" id="vue" aria-pressed="false">Vue en colonnes</button>
     </div>
+    <div class="colonnes" id="colonnes" hidden></div>
     <div class="tableau-wrap">
       <table>
         <thead>
@@ -60,6 +63,7 @@
       <button type="button" data-onglet="offre" class="actif">Offre</button>
       <button type="button" data-onglet="reponses">Formulaire</button>
       <button type="button" data-onglet="lettre">Lettre</button>
+      <button type="button" data-onglet="relance">Relance</button>
       <button type="button" data-onglet="notes">Notes</button>
     </div>
     <div class="contenu md" id="d-contenu"></div>

@@ -1,4 +1,5 @@
 import { api, echapper, toast, icone, etatVide, demanderReinitialisation } from "./commun.js";
+import { RECRUTEURS, parler, seTaire } from "./recruteurs.js";
 
 // Format des questions : voir app/modeles/questions.exemple.json (champ _doc).
 const NSP = "__ne_sais_pas__";   // réponse « Je ne sais pas »
@@ -9,6 +10,117 @@ let reponses = {};
 let etat = {};
 let minuteur = null;
 let enAttente = {};
+let etape = 0;          // thème affiché
+let toutVoir = false;
+
+// ---------- entretien avec un recruteur (une question à la fois) ----------
+const lire = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
+const garder = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+let mode = lire("mhr-entretien", "recruteur");   // ou « formulaire »
+let son = lire("mhr-son", "oui") === "oui";
+let choisi = lire("mhr-recruteur", "");
+let demarre = false;
+let tour = 0;
+let reaction = "";
+
+const conseille = () => RECRUTEURS[questions?.recruteur] ? questions.recruteur : "creatif";
+const cleRecruteur = () => RECRUTEURS[choisi] ? choisi : conseille();
+
+// Une question principale et ses précisions facultatives (« Autre chose ? ») vont ensemble.
+function tours() {
+  const groupes = [];
+  for (const q of toutesLesQuestions().filter(visible)) {
+    if (q.facultatif && groupes.length) groupes.at(-1).push(q); else groupes.push([q]);
+  }
+  return groupes;
+}
+
+function resumeReponse(q) {
+  const v = reponses[q.id];
+  if (v === NSP) return "Je ne sais pas";
+  if (valeurVide(v)) return "(passée)";
+  return Array.isArray(v) ? v.join(", ") : `${v}${q.unite ? ` ${q.unite}` : ""}`;
+}
+
+function astuceDictee(groupe) {
+  if (!groupe.some(q => ["texte", "texte_long"].includes(q.type ?? "texte_long"))) return "";
+  const geste = /Mac/.test(navigator.platform) ? "deux fois sur la touche <kbd>Fn</kbd> (ou la touche micro)" : "<kbd>Windows</kbd> + <kbd>H</kbd>";
+  return `<p class="dictee">${icone("bulle")} Tu préfères parler ? Clique dans le champ, puis ${geste} : ton ordinateur écrit ce que tu dis.</p>`;
+}
+
+function choixRecruteur() {
+  return `<div class="choix-recruteur">${Object.entries(RECRUTEURS).map(([cle, r]) => `
+    <button type="button" data-recruteur="${cle}" class="fiche-recruteur${cle === cleRecruteur() ? " actif" : ""}" aria-pressed="${cle === cleRecruteur()}">
+      ${r.image}<strong>${r.nom}</strong><span>${r.role}</span>${cle === conseille() ? '<em>Choisi pour ton profil</em>' : ""}</button>`).join("")}</div>`;
+}
+
+function rendreRecruteur() {
+  const r = RECRUTEURS[cleRecruteur()];
+  if (!demarre) {
+    app.innerHTML = `<h1>Ton entretien</h1><p class="sous-titre">${echapper(questions.intro || "")}</p>
+      <div class="carte">${choixRecruteur()}
+      <div class="nav-etapes"><button type="button" class="discret" data-mode="formulaire">Je préfère le formulaire</button>
+      <button type="button" class="primaire grand" id="commencer">Commencer avec ${r.nom} ${icone("flecheDroite")}</button></div></div>`;
+    return;
+  }
+  const liste = tours();
+  tour = Math.max(0, Math.min(tour, liste.length - 1));
+  const groupe = liste[tour];
+  const dernier = tour === liste.length - 1;
+  const passe = liste.slice(Math.max(0, tour - 2), tour).map(g =>
+    `<p class="bulle lui">${echapper(g[0].label)}</p><p class="bulle moi">${echapper(resumeReponse(g[0]))}</p>`).join("");
+  app.innerHTML = `<div class="salon">
+    <div class="salon-haut"><strong>Entretien avec ${r.nom}</strong>
+      <span class="salon-compte">Question ${tour + 1} sur ${liste.length}</span>
+      <button type="button" class="discret" id="son" aria-pressed="${son}">${son ? "Couper la voix" : "Activer la voix"}</button>
+      <button type="button" class="discret" data-mode="formulaire">Passer au formulaire</button></div>
+    <div class="progression" aria-hidden="true"><div></div></div>
+    <div class="salon-corps">
+      <div class="salon-perso"><div class="halo">${r.image}</div><h2>${r.nom}</h2>
+        <div class="onde" aria-hidden="true">${"<i></i>".repeat(9)}</div>
+        <button type="button" class="discret" id="repeter">${icone("relancer")} Répéter</button></div>
+      <div class="salon-fil">${passe}
+        ${reaction ? `<p class="bulle lui">${echapper(reaction)}</p>` : tour === 0 ? `<p class="bulle lui">${echapper(r.accroche)}</p>` : ""}
+        <div class="question-courante" aria-live="polite">${groupe.map(champ).join("")}</div>
+        ${astuceDictee(groupe)}</div>
+    </div>
+    <div class="salon-bas">
+      <button type="button" id="avant" ${tour === 0 ? "disabled" : ""}>${icone("flecheGauche")} Précédent</button>
+      <span class="etat" id="etat-sauvegarde">Tout est enregistré automatiquement.</span>
+      ${dernier ? `<button type="button" class="primaire grand" id="terminer">${icone("coche")} J'ai terminé</button>`
+        : `<button type="button" class="primaire grand" id="apres">Question suivante ${icone("flecheDroite")}</button>`}
+    </div></div>`;
+  groupe.forEach(majEtatQuestion);
+  majProgression();
+}
+
+function direQuestion() {
+  if (!son || !demarre) return;
+  const groupe = tours()[tour];
+  if (!groupe) return;
+  const debut = tour === 0 && !reaction ? RECRUTEURS[cleRecruteur()].accroche : reaction;
+  const salon = () => app.querySelector(".salon");
+  parler(`${debut} ${groupe[0].label}`.trim(), cleRecruteur(),
+    { debut: () => salon()?.classList.add("parle"), fin: () => salon()?.classList.remove("parle") });
+}
+
+function allerAuTour(i) {
+  const r = RECRUTEURS[cleRecruteur()];
+  const repondu = !valeurVide(reponses[tours()[tour]?.[0]?.id]);
+  reaction = i > tour && repondu ? r.reactions[tour % r.reactions.length] : "";
+  tour = i;
+  rendreRecruteur();
+  direQuestion();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function changerMode(nouveau) {
+  seTaire();
+  mode = nouveau;
+  garder("mhr-entretien", mode);
+  demarre = false;
+  rendre();
+}
 
 const $q = id => app.querySelector(`.question[data-id="${CSS.escape(id)}"]`);
 
@@ -50,9 +162,30 @@ function majVisibilite() {
     const el = $q(q.id);
     if (el) el.hidden = !visible(q);
   }
-  document.querySelectorAll(".theme").forEach(el => {
-    el.hidden = !el.querySelector(".question:not([hidden])");
-  });
+  majEtapes();
+}
+
+// Un thème à la fois (sauf « Tout voir ») ; un thème sans question visible est sauté.
+const themesUtiles = () => [...app.querySelectorAll(".theme")].filter(el => el.querySelector(".question:not([hidden])"));
+function majEtapes() {
+  const utiles = themesUtiles();
+  etape = Math.max(0, Math.min(etape, utiles.length - 1));
+  app.querySelectorAll(".theme").forEach(el => { el.hidden = !utiles.includes(el) || (!toutVoir && el !== utiles[etape]); });
+  const nav = document.getElementById("nav-theme");
+  if (!nav) return;
+  nav.querySelector("#compte-etape").textContent = toutVoir ? "" : `Étape ${etape + 1} sur ${utiles.length}`;
+  nav.querySelector("#prec").hidden = toutVoir || etape === 0;
+  nav.querySelector("#suiv").hidden = toutVoir || etape >= utiles.length - 1;
+  // un seul bouton principal : « J'ai terminé » ne ressort qu'à la dernière étape
+  document.getElementById("terminer")?.classList.toggle("primaire", toutVoir || etape >= utiles.length - 1);
+  nav.querySelector("#tout").textContent = toutVoir ? "Une étape à la fois" : "Tout voir";
+}
+function allerA(i) {
+  etape = i;
+  majEtapes();
+  const titre = themesUtiles()[etape]?.querySelector("h2");
+  if (titre) { titre.tabIndex = -1; titre.focus({ preventScroll: true }); }
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function majEtatQuestion(q) {
@@ -71,6 +204,8 @@ function sauverBientot(id, valeur) {
   if (q) majEtatQuestion(q);
   majVisibilite();
   majProgression();
+  const compteur = app.querySelector(".salon-compte");
+  if (compteur) compteur.textContent = `Question ${tour + 1} sur ${tours().length}`;
   const e = document.getElementById("etat-sauvegarde");
   if (e) e.textContent = "Modifications non enregistrées…";
   clearTimeout(minuteur);
@@ -85,9 +220,11 @@ async function sauver(extra = {}) {
     const r = await api("/api/reponses", { reponses: lot, ...extra });
     const e = document.getElementById("etat-sauvegarde");
     if (e) e.textContent = `Enregistré à ${new Date(r.maj).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
+    return true;
   } catch (err) {
     Object.assign(enAttente, lot);
     toast("Échec de l'enregistrement : " + err.message);
+    return false;
   }
 }
 
@@ -176,6 +313,7 @@ function rendre() {
     return;
   }
   const termine = !!etat.terminee;
+  if (mode === "recruteur" && !termine) return rendreRecruteur();
   const series = [...new Set(questions.themes.map(t => t.serie ?? questions.serie ?? 1))];
   let html = `<h1>${echapper(questions.titre || "Entretien de configuration")}</h1>
     <p class="sous-titre">${echapper(questions.intro || "")}</p>`;
@@ -183,6 +321,7 @@ function rendre() {
     html += `<div class="bandeau ok">${icone("cocheRond")}<div><strong>Merci, c'est noté.</strong> Claude lit tes réponses et crée ton profil (suis-le sur la page <a href="index.html">Mon profil</a>).
       Tu peux encore modifier une réponse ci-dessous, elle sera enregistrée.</div></div>`;
   }
+  if (!termine) html += `<p><button type="button" data-mode="recruteur">${icone("bulle")} Le faire avec un recruteur</button></p>`;
   html += `<div class="progression" aria-hidden="true"><div></div></div>`;
   for (const s of series) {
     if (series.length > 1) html += `<div class="serie-titre">${s === 1 ? "Première série" : `Questions de relance (série ${s})`}</div>`;
@@ -194,7 +333,12 @@ function rendre() {
       </section>`;
     }
   }
-  html += `<div class="pied-entretien">
+  html += `<div class="nav-theme" id="nav-theme">
+      <button type="button" id="prec">${icone("flecheGauche")} Précédent</button>
+      <span id="compte-etape"></span>
+      <button type="button" class="discret" id="tout"></button>
+      <button type="button" class="primaire" id="suiv">Suivant ${icone("flecheDroite")}</button>
+    </div><div class="pied-entretien">
       <span class="etat"><span id="compte-global"></span> · <span id="etat-sauvegarde">Tout est enregistré automatiquement.</span></span>
       <button id="zero" type="button" class="discret texte-danger" title="Efface ton profil et tes réponses, garde ton suivi">Repartir de zéro</button>
       <button id="terminer" type="button" class="primaire">${icone("coche")} ${termine ? "Terminé" : "J'ai terminé"}</button>
@@ -254,11 +398,32 @@ app.addEventListener("click", async ev => {
     deplacer(b.closest(".classement"), i, d.monter !== undefined ? i - 1 : i + 1);
     return;
   }
+  if (d.mode) { changerMode(d.mode); return; }
+  if (d.recruteur) { choisi = d.recruteur; garder("mhr-recruteur", choisi); rendreRecruteur(); return; }
+  if (b.id === "commencer") {
+    demarre = true;
+    const i = tours().findIndex(g => compte(g[0]) && valeurVide(reponses[g[0].id]));
+    tour = Math.max(0, i);
+    rendreRecruteur(); direQuestion(); return;
+  }
+  if (b.id === "apres") { allerAuTour(tour + 1); return; }
+  if (b.id === "avant") { allerAuTour(tour - 1); return; }
+  if (b.id === "repeter") { son = true; garder("mhr-son", "oui"); direQuestion(); return; }
+  if (b.id === "son") {
+    son = !son; garder("mhr-son", son ? "oui" : "non");
+    b.textContent = son ? "Couper la voix" : "Activer la voix";
+    b.setAttribute("aria-pressed", son);
+    if (son) direQuestion(); else seTaire();
+    return;
+  }
+  if (b.id === "prec") { allerA(etape - 1); return; }
+  if (b.id === "suiv") { allerA(etape + 1); return; }
+  if (b.id === "tout") { toutVoir = !toutVoir; majEtapes(); return; }
   if (b.id === "terminer") {
     const vides = toutesLesQuestions().filter(q => compte(q) && valeurVide(reponses[q.id])).length;
     if (vides && !confirm(`Il reste ${vides} question(s) sans réponse. Terminer quand même ? (Tu pourras compléter plus tard.)`)) return;
-    await sauver({ terminee: true });
-    location.href = "index.html";
+    seTaire();
+    if (await sauver({ terminee: true })) location.href = "index.html";
   }
   if (b.id === "zero") { demanderReinitialisation(); return; }
   if (b.id === "refaire") {

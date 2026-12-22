@@ -14,6 +14,7 @@ rien n'est accessible depuis le réseau, et aucune donnée ne sort de la machine
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as dt
 import json
 import mimetypes
@@ -30,6 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import commun  # noqa: E402
+import voix  # noqa: E402
 
 ROOT = commun.ROOT
 SITE = commun.APP / "site"
@@ -39,6 +41,7 @@ REPONSES = SETUP / "reponses.json"
 FICHIERS_PERSO = commun.FICHIERS_PROFIL
 TAILLE_MAX_JSON = 2_000_000
 TAILLE_MAX_FICHIER = 15_000_000
+DELAI_ANNULATION = 8  # secondes avant que Claude prenne une candidature demandée
 DEMARRE = time.time()  # le hook compare à la date des scripts pour relancer un serveur périmé
 EXTENSIONS = {".pdf", ".docx", ".doc", ".odt", ".txt", ".md", ".rtf"}
 
@@ -147,6 +150,8 @@ class Handler(BaseHTTPRequestHandler):
                 "config_faite": all((commun.DONNEES / f).is_file() for f in FICHIERS_PERSO),
                 "entretien_termine": bool(lire_json(REPONSES, {}).get("terminee")),
                 "nb_candidatures": len(commun.lire_suivi()),
+                # dernière tâche de chaque type : bilan ou erreur à montrer sur le site
+                "dernieres": {t["type"]: t for t in taches},
             })
         if chemin == "/api/dossier":
             return self._json(commun.fichiers_dossier())
@@ -171,6 +176,26 @@ class Handler(BaseHTTPRequestHandler):
                 sortie.append({**c, "statut": ligne["statut"], "dossier": ligne["dossier"],
                                "notes": ligne["notes"], "preparation": prep[-1] if prep else None})
             return self._json(sortie)
+        if chemin == "/api/voix":
+            texte = (qs.get("texte") or [""])[0].strip()
+            if not texte or len(texte) > 600:
+                return self._erreur(400, "Texte vide ou trop long")
+            if not voix.disponible():
+                return self._erreur(404, "Voix non installée")
+            try:
+                son = voix.dire(texte, (qs.get("recruteur") or [""])[0])
+            except Exception as e:  # moteur abîmé : le site se rabat sur les voix de l'ordinateur
+                return self._erreur(500, f"Voix indisponible : {e}")
+            self.send_response(200)
+            self.send_header("Content-Type", "audio/wav")
+            self.send_header("Content-Length", str(len(son)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            with contextlib.suppress(ConnectionError):  # la page est passée à autre chose
+                self.wfile.write(son)
+            return None
+        if chemin == "/api/profil":
+            return self._json({f: lire_texte(commun.DONNEES / f) for f in FICHIERS_PERSO})
         if chemin == "/api/candidature":
             d = commun.dossier_candidature((qs.get("dossier") or [""])[0])
             if not d:
@@ -180,6 +205,7 @@ class Handler(BaseHTTPRequestHandler):
                 "offre": lire_texte(d / "offre.md"),
                 "reponses": lire_texte(d / "reponses.md"),
                 "lettre": lire_texte(d / "lettre.md"),
+                "relance": lire_texte(d / "relance.md"),
                 "fichiers": sorted(p.name for p in d.iterdir()
                                    if p.is_file() and p.suffix.lower() in (".pdf", ".docx")),
             })
@@ -236,6 +262,50 @@ class Handler(BaseHTTPRequestHandler):
         tache = commun.creer_tache("analyser_profil") if commun.fichiers_dossier()["cv"] else None
         return self._json({"ok": True, "archive": archive.relative_to(ROOT).as_posix(),
                            "offres_retirees": len(retirees), "tache": tache})
+
+    def _annuler_decision(self, cid):
+        """« Annuler » juste après Postuler ou Passer : l'offre revient dans le paquet."""
+        carte = commun.lire_cartes().get(cid)
+        ligne = next((r for r in commun.lire_suivi() if r["id"] == cid), None)
+        if not carte or not ligne:
+            raise KeyError("Offre inconnue")
+        if ligne["statut"] == "a_preparer":
+            prep = [t for t in commun.lire_taches()
+                    if t["type"] == "preparer_candidature" and t["params"].get("id") == cid]
+            if prep and prep[-1]["statut"] != "en_attente":
+                return self._erreur(409, "Claude a déjà commencé à préparer cette candidature")
+            if prep:
+                commun.annuler_tache(prep[-1]["id"])
+        elif not (ligne["statut"] == "ecartee" and ligne["raison"].startswith("Passée par toi")):
+            return self._erreur(409, "Rien à annuler pour cette offre")
+        pourquoi = carte.get("pourquoi", "")
+        if isinstance(pourquoi, list):
+            pourquoi = " ; ".join(map(str, pourquoi))
+        commun.changer_statut(cid, "proposee", raison=str(pourquoi)[:200])
+        return self._json({"ok": True})
+
+    def _enregistrer_profil(self, data):
+        nom, texte = data.get("nom"), str(data.get("texte", ""))
+        if nom not in FICHIERS_PERSO:
+            raise ValueError("Fichier inconnu")
+        if not texte.strip():
+            raise ValueError("Le fichier ne peut pas être vide")
+        p = commun.DONNEES / nom
+        if p.is_file():  # l'ancienne version est gardée
+            archives = SETUP / "archives"
+            archives.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, archives / f"{p.stem}_{dt.datetime.now():%Y-%m-%d_%H%M%S}.md")
+        p.write_text(texte.replace("\r\n", "\n"), encoding="utf-8")
+        return self._json({"ok": True})
+
+    def _offre_par_url(self, url):
+        morceaux = urllib.parse.urlparse(url)
+        if morceaux.scheme not in ("http", "https") or "." not in morceaux.netloc or len(url) > 1000 or " " in url:
+            raise ValueError("Colle l'adresse complète de l'annonce (elle commence par https://)")
+        deja = next((r for r in commun.lire_suivi() if r["url"] == url), None)
+        if deja:
+            return self._erreur(409, f"Tu as déjà cette offre dans ton suivi : {deja['entreprise']}")
+        return self._json({"ok": True, "tache": commun.creer_tache("preparer_url", {"url": url})})
 
     def do_POST(self):
         if not self._hote_ok():
@@ -311,7 +381,17 @@ class Handler(BaseHTTPRequestHandler):
             if cid not in commun.lire_cartes():
                 raise KeyError("Offre inconnue")
             commun.changer_statut(cid, "a_preparer")
-            return self._json({"ok": True, "tache": commun.creer_tache("preparer_candidature", {"id": cid})})
+            return self._json({"ok": True, "tache": commun.creer_tache("preparer_candidature", {"id": cid}, delai=DELAI_ANNULATION)})
+
+        if chemin == "/api/carte/annuler":
+            return self._annuler_decision(str(data.get("id", "")))
+
+        if chemin == "/api/tache/annuler":
+            t = commun.annuler_tache(str(data.get("id", "")))
+            cid = t["params"].get("id")
+            if t["type"] == "preparer_candidature" and cid in commun.lire_cartes():
+                commun.changer_statut(cid, "proposee")
+            return self._json({"ok": True})
 
         if chemin == "/api/carte/reessayer":
             cid = str(data.get("id", ""))
@@ -358,6 +438,29 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"ok": True})
             threading.Thread(target=self.server.shutdown, daemon=True).start()
             return None
+
+        if chemin == "/api/profil":
+            return self._enregistrer_profil(data)
+
+        if chemin == "/api/offre/url":
+            return self._offre_par_url(str(data.get("url", "")).strip())
+
+        if chemin == "/api/suivi/notes":
+            id_ = str(data.get("id", ""))
+            ligne = next((r for r in commun.lire_suivi() if r["id"] == id_), None)
+            if not ligne:
+                raise KeyError("Candidature inconnue")
+            r = commun.changer_statut(id_, ligne["statut"], notes=str(data.get("notes", "")).strip()[:2000])
+            return self._json({"ok": True, "ligne": r})
+
+        if chemin == "/api/relance/preparer":
+            id_ = str(data.get("id", ""))
+            if not any(r["id"] == id_ for r in commun.lire_suivi()):
+                raise KeyError("Candidature inconnue")
+            return self._json({"ok": True, "tache": commun.creer_tache("preparer_relance", {"id": id_})})
+
+        if chemin == "/api/relance/faite":
+            return self._json({"ok": True, "ligne": commun.noter_relance(str(data.get("id", "")))})
 
         if chemin == "/api/statut":
             r = commun.changer_statut(str(data.get("id", "")), str(data.get("statut", "")))
