@@ -31,6 +31,7 @@ function htmlCarte(c, rang) {
       <div class="score" title="Score d'adéquation"><b>${echapper(c.score ?? "–")}</b><small>/10</small></div>
     </div>
     <div class="puces">${puces}</div>
+    ${c.approche ? `<div class="exception">${icone("alerte")}<span><strong>Pas un match à 100 %.</strong> ${echapper(c.ecart || "Je te la propose quand même, à toi de juger.")}</span></div>` : ""}
     ${c.exception_salaire ? `<div class="exception">${icone("ampoule")}Présentée pour le salaire : l'adéquation n'est que partielle.</div>` : ""}
     <div class="corps">
       <h3>Pourquoi ça colle</h3>${liste(c.pourquoi)}

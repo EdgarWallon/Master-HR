@@ -51,6 +51,12 @@ if (Test-Path (Join-Path $Dossier ".git")) {
 git -C $Dossier config core.hooksPath .githooks
 Write-Host "Projet dans : $Dossier"
 
+# Les bibliothèques restent dans le dossier du projet.
+$env:PIP_NO_CACHE_DIR = "1"
+$Venv = Join-Path $Dossier ".venv\Scripts"
+if (-not (Test-Path (Join-Path $Venv "python.exe"))) { & python -m venv (Join-Path $Dossier ".venv") }
+if (Test-Path (Join-Path $Venv "python.exe")) { $env:Path = "$Venv;$env:Path" }
+
 Etape "Optionnel : lettres en Word / PDF"
 & python -m pip install --quiet --disable-pip-version-check -r (Join-Path $Dossier "app\requirements.txt") 2>$null
 if ($LASTEXITCODE -eq 0) { Write-Host "ok" } else { Write-Host "ignoré (les lettres resteront en texte)" }
@@ -63,7 +69,7 @@ Etape "Raccourci sur le Bureau"
 try {
     $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "Master-HR.lnk"))
     $lnk.TargetPath = "powershell.exe"
-    $lnk.Arguments = "-NoExit -ExecutionPolicy Bypass -Command `"Set-Location -LiteralPath '$Dossier'; git pull --ff-only; python app\outils\verifier_chrome.py; `$env:CLAUDE_CODE_AUTO_COMPACT_WINDOW='1000000'; python app\outils\demarrer.py --ouvrir; `$env:MHR_SITE_OUVERT='1'; claude --chrome 'C''est parti'`""
+    $lnk.Arguments = "-NoExit -ExecutionPolicy Bypass -Command `"Set-Location -LiteralPath '$Dossier'; `$env:Path = '$Venv;' + `$env:Path; git pull --ff-only; python app\outils\verifier_chrome.py; `$env:CLAUDE_CODE_AUTO_COMPACT_WINDOW='1000000'; python app\outils\demarrer.py --ouvrir; `$env:MHR_SITE_OUVERT='1'; claude --chrome 'C''est parti'`""
     $lnk.WorkingDirectory = $Dossier
     $lnk.Description = "Lancer Master-HR"
     $lnk.Save()

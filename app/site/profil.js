@@ -1,6 +1,6 @@
 import { api, markdown, toast } from "./commun.js";
 
-const FICHES = [["profil.md", "Mon parcours"], ["criteres.md", "Ce que je cherche"], ["style_LM.md", "Ma façon d'écrire"], ["infos.md", "Mes coordonnées"]];
+const FICHES = [["profil.md", "Mon parcours"], ["criteres.md", "Ce que je cherche"], ["style_LM.md", "Ma façon d'écrire"], ["infos.md", "Mes coordonnées"], ["infos_diverses.md", "Infos diverses"]];
 const $ = id => document.getElementById(id);
 let contenus = {};
 let courant = FICHES[0][0];
@@ -12,8 +12,9 @@ function rendre() {
   $("onglets").innerHTML = FICHES.map(([f, lib]) => `<button type="button" role="tab" data-fiche="${f}" class="${f === courant ? "actif" : ""}" aria-selected="${f === courant}">${lib}</button>`).join("");
   $("lecture").hidden = edition;
   $("edition").hidden = $("annuler").hidden = $("enregistrer").hidden = !edition;
-  $("modifier").hidden = edition || !contenus[courant];
-  $("lecture").innerHTML = contenus[courant] ? markdown(contenus[courant]) : "<p class=\"absent\">Cette fiche n'existe pas encore : termine d'abord ton entretien.</p>";
+  const libre = courant === "infos_diverses.md";  // modifiable même vide
+  $("modifier").hidden = edition || (!contenus[courant] && !libre);
+  $("lecture").innerHTML = contenus[courant] ? markdown(contenus[courant]) : `<p class="absent">${libre ? "Rien pour l'instant. Tes réponses aux questions de Claude arriveront ici, et tu peux ajouter ce que tu veux qu'il sache (préavis, disponibilité…)." : "Cette fiche n'existe pas encore : termine d'abord ton entretien."}</p>`;
 }
 
 $("onglets").addEventListener("click", e => {
@@ -21,7 +22,7 @@ $("onglets").addEventListener("click", e => {
   if (!b || (modifie() && !confirm("Abandonner tes modifications ?"))) return;
   courant = b.dataset.fiche; edition = false; rendre();
 });
-$("modifier").addEventListener("click", () => { edition = true; $("edition").value = contenus[courant]; rendre(); $("edition").focus(); });
+$("modifier").addEventListener("click", () => { edition = true; $("edition").value = contenus[courant] || ""; rendre(); $("edition").focus(); });
 $("annuler").addEventListener("click", () => { edition = false; rendre(); });
 $("enregistrer").addEventListener("click", async () => {
   try {

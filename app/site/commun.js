@@ -252,6 +252,40 @@ function prevenir(e) {
   suivies = Object.fromEntries(taches.map(t => [t.id, t.statut]));
 }
 
+// ---------- question de Claude : une case en haut de la page, jamais dans le terminal ----------
+function majQuestion(e) {
+  const q = e?.questions?.[0];
+  let zone = document.getElementById("question-claude");
+  if (zone?.dataset.id === q?.id) return;  // ne pas effacer ce qui est en train d'être écrit
+  zone?.remove();
+  if (!q) return;
+  zone = document.createElement("form");
+  zone.id = "question-claude";
+  zone.dataset.id = q.id;
+  zone.className = "carte question-claude";
+  zone.innerHTML = `<p class="surtitre">${icone("bulle")} Claude a besoin d'une précision</p>
+    <label for="reponse-claude">${echapper(q.question)}</label>
+    ${q.aide ? `<p class="sous-titre">${echapper(q.aide)}</p>` : ""}
+    <textarea id="reponse-claude" rows="3" placeholder="Même en vrac"></textarea>
+    <div class="nav-etapes"><button type="button" class="discret" data-ignorer>Je ne sais pas</button>
+    <button type="submit" class="primaire">Envoyer à Claude</button></div>`;
+  const envoyer = async reponse => {
+    try {
+      await api("/api/question/repondre", { id: q.id, reponse });
+      zone.remove();
+      toast(reponse ? "Merci, c'est noté dans tes infos diverses" : "Claude fait sans");
+    } catch (err) { toast(err.message); }
+  };
+  zone.addEventListener("submit", ev => {
+    ev.preventDefault();
+    const v = zone.querySelector("textarea").value.trim();
+    if (v) envoyer(v);
+  });
+  zone.querySelector("[data-ignorer]").addEventListener("click", () => envoyer(""));
+  document.querySelector("main")?.prepend(zone);
+  zone.scrollIntoView({ block: "nearest" });
+}
+
 // ---------- barre du haut + état de Claude (partagés par toutes les pages) ----------
 const PAGES = [
   ["index.html", "profil", "Mon profil", "profil"],
@@ -323,6 +357,7 @@ export function monterBarre() {
       etatCourant = await api("/api/etat");
       majPastille(etatCourant);
       prevenir(etatCourant);
+      majQuestion(etatCourant);
       abonnes.forEach(fn => fn(etatCourant));
     } catch {
       majPastille(null);
