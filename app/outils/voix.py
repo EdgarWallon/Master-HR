@@ -12,6 +12,7 @@ Moteur : piper-tts (GPL-3.0), installé à part avec pip.
 from __future__ import annotations
 
 import io
+import os
 import subprocess
 import sys
 import threading
@@ -56,10 +57,21 @@ def dire(texte: str, recruteur: str) -> bytes:
 
 def installer() -> int:
     DOSSIER.mkdir(parents=True, exist_ok=True)
-    for commande in ([sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "piper-tts"],
+    env = dict(os.environ)
+    for commande in ([sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "piper-tts", "certifi"],
+                     None,
                      [sys.executable, "-m", "piper.download_voices", NOM, "--download-dir", str(DOSSIER)]):
-        if subprocess.run(commande).returncode:
-            print("La voix n'a pas pu être installée : l'entretien marche quand même, sans elle.")
+        if commande is None:
+            # Le Python de python.org sur Mac n'a pas de certificats : on prête ceux de certifi.
+            r = subprocess.run([sys.executable, "-c", "import certifi; print(certifi.where())"],
+                               capture_output=True, text=True)
+            if not r.returncode:
+                env.setdefault("SSL_CERT_FILE", r.stdout.strip())
+            continue
+        r = subprocess.run(commande, env=env, capture_output=True, text=True, errors="replace")
+        if r.returncode:
+            derniere = (r.stderr.strip().splitlines() or ["erreur inconnue"])[-1]
+            print(f"La voix n'a pas pu être installée : l'entretien marche quand même, sans elle. ({derniere})")
             return 1
     print("Voix installée. Relance Master-HR pour l'activer.")
     return 0

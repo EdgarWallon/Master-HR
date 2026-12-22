@@ -15,38 +15,29 @@ réponses dans ton style et remplit le formulaire dans ton Chrome.
 
 ## Installation : une seule commande
 
-**Il te faut seulement :** un abonnement Claude (Pro ou Max), **Google Chrome** avec
-l'extension [Claude in Chrome](https://claude.com/chrome) connectée à ton compte, et un compte
-[Welcome to the Jungle](https://www.welcometothejungle.com/fr) ouvert dans Chrome (CV et
-préférences de recherche remplis). Si tu as un compte [Indeed](https://fr.indeed.com), connecte-toi
-aussi dans Chrome : Claude y lit les offres hors startups.
-
-**Windows** : ouvre *PowerShell* (touche Windows → tape « PowerShell » → Entrée), colle cette
-ligne et appuie sur Entrée :
-```powershell
-irm https://raw.githubusercontent.com/EdgarWallon/Master-HR/main/installer.ps1 | iex
-```
-
-**Mac** : ouvre *Terminal*, colle cette ligne et appuie sur Entrée :
+**Mac** : ouvre *Terminal* (Cmd + Espace, tape « Terminal », Entrée), colle cette ligne, Entrée :
 ```bash
 curl -fsSL https://raw.githubusercontent.com/EdgarWallon/Master-HR/main/installer.sh | bash
 ```
 
-C'est tout. La commande installe ce qui manque (Git, Python, Claude Code), télécharge
-Master-HR dans *Documents* (Windows) ou ton dossier personnel (Mac), puis lance Claude avec
-Chrome activé. Le site **http://localhost:8765** s'ouvre dans ton navigateur :
-**tout se passe là-bas**. Laisse simplement le terminal ouvert, c'est lui qui travaille.
+**Windows** : ouvre *PowerShell* (touche Windows, tape « PowerShell », Entrée), colle cette ligne, Entrée :
+```powershell
+irm https://raw.githubusercontent.com/EdgarWallon/Master-HR/main/installer.ps1 | iex
+```
 
-> **La première fois**, Claude te demande de te connecter à ton compte Claude, puis
-> d'autoriser certaines actions (lancer un script du projet, ouvrir une page dans Chrome…).
-> Accepte celles qui concernent ce projet. Si la commande te dit de fermer et rouvrir le
-> terminal (Windows vient d'installer un outil), fais-le et recolle la même ligne.
+C'est tout : ce qui manque s'installe tout seul, puis le site s'ouvre dans ton navigateur.
+**Les fois suivantes**, double-clique sur l'icône **Master-HR** de ton Bureau. Une fenêtre
+de texte reste ouverte pendant que Claude travaille : ne la ferme pas.
 
-### Les fois suivantes
+**Il te faut** un abonnement Claude (Pro ou Max) et
+[Google Chrome](https://www.google.com/chrome/) avec l'extension
+[Claude in Chrome](https://claude.com/chrome). Un compte
+[Welcome to the Jungle](https://www.welcometothejungle.com/fr) rempli (et, si tu veux, Indeed)
+permet à Claude de trouver plus d'offres.
 
-**Windows** : double-clique sur l'icône **Master-HR** que l'installation a créée sur ton Bureau.
-**Mac** : recolle la même commande.
-Dans les deux cas, Master-HR se met à jour puis tout se relance.
+**La première fois**, connecte-toi à ton compte Claude et accepte les autorisations qui
+concernent ce projet. Sur Mac, des fenêtres peuvent te demander d'installer des outils :
+accepte-les, l'installation continue ensuite toute seule.
 
 ---
 
@@ -120,7 +111,7 @@ Tout se fait depuis le site : tu n'as normalement jamais besoin d'ouvrir ces dos
 
 | Le problème | La solution |
 |---|---|
-| Le site affiche « Claude n'écoute pas » | Le terminal Claude a été fermé : recolle la commande d'installation (ou écris « C'est parti » dans Claude). |
+| Le site affiche « Claude n'écoute pas » | La fenêtre de Claude a été fermée : double-clique sur l'icône **Master-HR** du Bureau (ou recolle la commande d'installation). |
 | Le site ne s'ouvre pas | Va sur http://localhost:8765. Sinon, dis à Claude « Ouvre le site ». |
 | « Chrome n'est pas connecté » | Vérifie que Chrome est ouvert et que l'icône Claude de l'extension est connectée, avec le même compte. Puis *Réessayer* sur le site. Si tu as lancé Claude sans la commande : tape `/chrome` dans Claude. |
 | Un bouton du site répond « Action inconnue » | Le site tourne avec une ancienne version. Ferme le terminal et recolle la commande : le site redémarre tout seul. |

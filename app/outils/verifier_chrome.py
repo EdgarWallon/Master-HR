@@ -94,10 +94,9 @@ def main() -> None:
         print("Extension Claude in Chrome : ok")
         return
 
-    print("\n⚠  L'extension « Claude in Chrome » n'est pas installée dans ton Chrome.")
-    print("   Sans elle, Claude ne peut ni lire tes matchs WTTJ ni remplir les formulaires.")
-    print("   J'ouvre sa page dans Chrome. Clique sur « Ajouter à Chrome », puis sur l'icône Claude")
-    print("   (en haut à droite de Chrome) et connecte-toi avec le même compte Claude qu'ici.")
+    print("\n  Dernière étape : ajouter Claude à Chrome. J'ouvre la page.")
+    print("  1. Clique sur « Ajouter à Chrome ».")
+    print("  2. Clique sur l'icône Claude (en haut à droite) et connecte-toi à ton compte.")
     ouvrir_dans_chrome(PAGE_EXTENSION, chrome)
     while True:
         if not attendre("   Une fois fait, appuie sur Entrée (ou tape p pour passer) : "):
