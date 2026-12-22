@@ -608,3 +608,30 @@ aside.detail .contenu { overflow-y: auto; padding: var(--e5) var(--e5) var(--e7)
 .toast button { min-height: 30px; margin-left: var(--e3); padding: 3px 14px; }
 .toast.visible { pointer-events: auto; }
 .bandeau.bilan { margin: var(--e4) 0 0; }
+
+/* ---------- 21. Tableau de bord, offre collée, étapes, colonnes, statistiques ---------- */
+.depuis { color: var(--doux); font-size: var(--t-xs); margin: var(--e3) 0 0; }
+.journal time { font-variant-numeric: tabular-nums; color: var(--doux); margin-right: 6px; }
+.carte.action { display: flex; align-items: center; gap: var(--e4); }
+.carte.action > div { flex: 1; min-width: 0; }
+.carte.action p { margin: 0; color: var(--doux); font-size: var(--t-s); }
+.ajout-url { display: flex; flex-wrap: wrap; gap: var(--e3); align-items: center; margin-top: var(--e4); padding-top: var(--e4); border-top: 1px solid var(--ligne); }
+.ajout-url label { font-weight: 600; }
+.ajout-url input { flex: 1; width: auto; min-width: 220px; }
+.nav-theme { display: flex; align-items: center; gap: var(--e3); margin-bottom: var(--e4); }
+.nav-theme #compte-etape { flex: 1; text-align: center; color: var(--doux); font-size: var(--t-s); }
+.edition { min-height: 55vh; font-family: var(--police-mono); font-size: var(--t-s); }
+.colonnes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: var(--e3); overflow-x: auto; padding-bottom: var(--e2); }
+.colonnes section { background: var(--surface-2); border-radius: var(--r); padding: var(--e2); }
+.colonnes h2 { font-size: var(--t-s); margin: var(--e1) var(--e2) var(--e2); }
+.colonnes h2 span { color: var(--doux); font-weight: 400; }
+button.vignette { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; margin-bottom: var(--e2); border-radius: var(--r); border-color: var(--ligne); text-align: left; }
+button.vignette span { font-weight: 400; color: var(--doux); }
+button.vignette em { font-style: normal; font-size: var(--t-xs); color: var(--alerte); }
+.stats summary { cursor: pointer; font-weight: 600; }
+.stats .deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--e5); }
+.barre-stat { display: grid; grid-template-columns: 130px 1fr 28px; gap: var(--e2); align-items: center; font-size: var(--t-s); }
+.barre-stat span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barre-stat i { height: 8px; border-radius: 9px; background: var(--accent); }
+.barre-stat b { text-align: right; }
+@media (max-width: 640px) { .carte.action { flex-wrap: wrap; } .carte.action .bouton { width: 100%; } }

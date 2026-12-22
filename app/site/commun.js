@@ -12,6 +12,18 @@ export async function api(chemin, corps) {
   return data;
 }
 
+export function depuis(iso) {
+  const s = Math.max(0, Math.round((Date.now() - new Date(iso)) / 1000));
+  return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.floor(s / 60) % 60}`;
+}
+
+export function journal(tache, n = 6) {
+  const lignes = tache?.progression || [];
+  const heure = t => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  return `${tache ? `<p class="depuis">Lancé il y a ${depuis(tache.cree)} · tu peux changer de page, ça continue</p>` : ""}
+    <ul class="journal">${lignes.slice(-n).map(l => `<li><time>${heure(l.t)}</time> ${echapper(l.msg)}</li>`).join("") || "<li>Claude démarre.</li>"}</ul>`;
+}
+
 export function echapper(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -224,6 +236,22 @@ function appliquerTheme(t) {
   }
 }
 
+// ---------- prévenir quand une demande est finie ----------
+let suivies = null;  // id → statut au dernier passage
+function prevenir(e) {
+  const taches = Object.values(e.dernieres || {});
+  if (suivies) {
+    for (const t of taches) {
+      if (!["terminee", "erreur"].includes(t.statut) || !["en_attente", "en_cours"].includes(suivies[t.id])) continue;
+      const titre = t.statut === "erreur" ? "Claude a besoin de toi" : "C'est prêt";
+      const texte = t.resultat?.resume || t.progression?.at(-1)?.msg || t.titre;
+      toast(`${titre} : ${t.titre}`, { duree: 6000 });
+      if (document.hidden && window.Notification?.permission === "granted") new Notification(`Master-HR · ${titre}`, { body: texte, icon: "favicon.svg", tag: t.id });
+    }
+  }
+  suivies = Object.fromEntries(taches.map(t => [t.id, t.statut]));
+}
+
 // ---------- barre du haut + état de Claude (partagés par toutes les pages) ----------
 const PAGES = [
   ["index.html", "profil", "Mon profil", "profil"],
@@ -257,6 +285,7 @@ function pastilleClaude(e) {
     cls = "absent"; court = "Claude n'écoute pas";
     aide = "Relance Master-HR (icône <strong>Master-HR</strong> du Bureau, ou la commande d'installation) et laisse le terminal ouvert pendant qu'il travaille.";
   }
+  if (window.Notification?.permission === "default") aide += `<br><button type="button" class="discret" data-notifier>Me prévenir quand c'est prêt</button>`;
   return `<details class="claude-etat"><summary class="claude ${cls}"><i aria-hidden="true"></i><span class="claude-txt">${court}</span></summary>
     <div class="claude-aide">${aide}</div></details>`;
 }
@@ -293,12 +322,19 @@ export function monterBarre() {
     try {
       etatCourant = await api("/api/etat");
       majPastille(etatCourant);
+      prevenir(etatCourant);
       abonnes.forEach(fn => fn(etatCourant));
     } catch {
       majPastille(null);
     }
   };
   barre.addEventListener("click", async ev => {
+    if (ev.target.closest("[data-notifier]")) {
+      const r = await Notification.requestPermission();
+      toast(r === "granted" ? "D'accord, je te préviendrai" : "Notifications refusées par le navigateur");
+      dernierePastille = "";
+      return;
+    }
     const b = ev.target.closest("[data-annuler-tache]");
     if (!b || !confirm("Arrêter la demande en cours ?")) return;
     try { await api("/api/tache/annuler", { id: b.dataset.annulerTache }); toast("Demande arrêtée"); }

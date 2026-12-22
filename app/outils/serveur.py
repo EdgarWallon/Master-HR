@@ -174,6 +174,8 @@ class Handler(BaseHTTPRequestHandler):
                 sortie.append({**c, "statut": ligne["statut"], "dossier": ligne["dossier"],
                                "notes": ligne["notes"], "preparation": prep[-1] if prep else None})
             return self._json(sortie)
+        if chemin == "/api/profil":
+            return self._json({f: lire_texte(commun.DONNEES / f) for f in FICHIERS_PERSO})
         if chemin == "/api/candidature":
             d = commun.dossier_candidature((qs.get("dossier") or [""])[0])
             if not d:
@@ -183,6 +185,7 @@ class Handler(BaseHTTPRequestHandler):
                 "offre": lire_texte(d / "offre.md"),
                 "reponses": lire_texte(d / "reponses.md"),
                 "lettre": lire_texte(d / "lettre.md"),
+                "relance": lire_texte(d / "relance.md"),
                 "fichiers": sorted(p.name for p in d.iterdir()
                                    if p.is_file() and p.suffix.lower() in (".pdf", ".docx")),
             })
@@ -260,6 +263,29 @@ class Handler(BaseHTTPRequestHandler):
             pourquoi = " ; ".join(map(str, pourquoi))
         commun.changer_statut(cid, "proposee", raison=str(pourquoi)[:200])
         return self._json({"ok": True})
+
+    def _enregistrer_profil(self, data):
+        nom, texte = data.get("nom"), str(data.get("texte", ""))
+        if nom not in FICHIERS_PERSO:
+            raise ValueError("Fichier inconnu")
+        if not texte.strip():
+            raise ValueError("Le fichier ne peut pas être vide")
+        p = commun.DONNEES / nom
+        if p.is_file():  # l'ancienne version est gardée
+            archives = SETUP / "archives"
+            archives.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, archives / f"{p.stem}_{dt.datetime.now():%Y-%m-%d_%H%M%S}.md")
+        p.write_text(texte.replace("\r\n", "\n"), encoding="utf-8")
+        return self._json({"ok": True})
+
+    def _offre_par_url(self, url):
+        morceaux = urllib.parse.urlparse(url)
+        if morceaux.scheme not in ("http", "https") or "." not in morceaux.netloc or len(url) > 1000 or " " in url:
+            raise ValueError("Colle l'adresse complète de l'annonce (elle commence par https://)")
+        deja = next((r for r in commun.lire_suivi() if r["url"] == url), None)
+        if deja:
+            return self._erreur(409, f"Tu as déjà cette offre dans ton suivi : {deja['entreprise']}")
+        return self._json({"ok": True, "tache": commun.creer_tache("preparer_url", {"url": url})})
 
     def do_POST(self):
         if not self._hote_ok():
@@ -392,6 +418,29 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"ok": True})
             threading.Thread(target=self.server.shutdown, daemon=True).start()
             return None
+
+        if chemin == "/api/profil":
+            return self._enregistrer_profil(data)
+
+        if chemin == "/api/offre/url":
+            return self._offre_par_url(str(data.get("url", "")).strip())
+
+        if chemin == "/api/suivi/notes":
+            id_ = str(data.get("id", ""))
+            ligne = next((r for r in commun.lire_suivi() if r["id"] == id_), None)
+            if not ligne:
+                raise KeyError("Candidature inconnue")
+            r = commun.changer_statut(id_, ligne["statut"], notes=str(data.get("notes", "")).strip()[:2000])
+            return self._json({"ok": True, "ligne": r})
+
+        if chemin == "/api/relance/preparer":
+            id_ = str(data.get("id", ""))
+            if not any(r["id"] == id_ for r in commun.lire_suivi()):
+                raise KeyError("Candidature inconnue")
+            return self._json({"ok": True, "tache": commun.creer_tache("preparer_relance", {"id": id_})})
+
+        if chemin == "/api/relance/faite":
+            return self._json({"ok": True, "ligne": commun.noter_relance(str(data.get("id", "")))})
 
         if chemin == "/api/statut":
             r = commun.changer_statut(str(data.get("id", "")), str(data.get("statut", "")))

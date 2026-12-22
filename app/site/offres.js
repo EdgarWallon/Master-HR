@@ -1,4 +1,4 @@
-import { api, echapper, toast, surEtat, icone, etatVide } from "./commun.js";
+import { api, echapper, toast, surEtat, icone, etatVide, journal } from "./commun.js";
 
 let cartes = [];
 let signature = "";
@@ -116,9 +116,9 @@ function rendreRecherche() {
   const enAttente = (etat?.claude?.file || 0) > 0;
   const config = !etat || etat.config_faite;
   $("carte-recherche").hidden = !config;  // sans profil : un seul message, plus bas
-  if (t?.type === "chercher_offres") {
-    zone.innerHTML = `<div class="attente" style="padding:var(--e5) 0 0"><div class="roue"></div><strong>Claude cherche…</strong>
-      <ul class="journal">${(t.progression || []).slice(-5).map(l => `<li>${echapper(l.msg)}</li>`).join("") || "<li>Il démarre.</li>"}</ul></div>`;
+  if (t?.type === "chercher_offres" || t?.type === "preparer_url") {
+    zone.innerHTML = `<div class="attente" style="padding:var(--e5) 0 0"><div class="roue"></div><strong>${t.type === "preparer_url" ? "Claude lit ton annonce…" : "Claude cherche…"}</strong>
+      ${journal(t, 5)}</div>`;
   } else if (!etat?.claude?.ecoute && !t) {
     zone.innerHTML = `<p class="bandeau" style="margin:var(--e4) 0 0">${icone("alerte")}<span>Claude n'est pas à l'écoute. Relance Master-HR (icône <strong>Master-HR</strong> du Bureau, ou la commande d'installation) et laisse le terminal ouvert.${enAttente ? " Ta demande est gardée en file d'attente." : ""}</span></p>` + bilanRecherche(etat?.dernieres?.chercher_offres);
   } else {
@@ -251,6 +251,15 @@ document.addEventListener("keydown", e => {
 // Entrée dans le champ libre = valider (sinon le navigateur déclenche « Annuler »)
 $("raison-libre").addEventListener("keydown", e => {
   if (e.key === "Enter") { e.preventDefault(); $("dlg-passer").close("ok"); }
+});
+
+$("form-url").addEventListener("submit", async e => {
+  e.preventDefault();
+  try {
+    await api("/api/offre/url", { url: $("url-offre").value.trim() });
+    toast("Claude s'occupe de cette offre");
+    $("url-offre").value = "";
+  } catch (err) { toast(err.message, { duree: 5000 }); }
 });
 
 $("form-recherche").addEventListener("submit", async e => {

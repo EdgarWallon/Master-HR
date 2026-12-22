@@ -45,6 +45,8 @@ TYPES_TACHES = {
     "refaire_entretien": "Préparer un nouvel entretien",
     "chercher_offres": "Chercher des offres",
     "preparer_candidature": "Préparer la candidature",
+    "preparer_url": "Préparer l'offre que tu as collée",
+    "preparer_relance": "Écrire ta relance",
 }
 
 
@@ -214,6 +216,19 @@ def changer_statut(id_: str, statut: str, raison: str | None = None, notes: str 
                 ecrire_suivi(lignes)
                 return r
     raise KeyError(f"Aucune ligne avec l'id {id_!r} dans suivi.csv")
+
+
+def noter_relance(id_: str) -> dict:
+    """La personne a relancé : prochaine relance dans DELAI_RELANCE jours, trace dans les notes."""
+    with verrou("suivi"):
+        lignes = lire_suivi()
+        for r in lignes:
+            if r["id"] == id_ and r["statut"] == "envoyee":
+                r["relance_le"] = (dt.date.today() + dt.timedelta(days=DELAI_RELANCE)).isoformat()
+                r["notes"] = f"{r['notes']} · Relancé le {aujourdhui()}".strip(" ·")
+                ecrire_suivi(lignes)
+                return r
+    raise KeyError("Aucune candidature envoyée à relancer avec cet id")
 
 
 def ajouter(ligne: dict, remplacer: bool = False) -> dict:

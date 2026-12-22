@@ -1,4 +1,4 @@
-import { api, echapper, toast, surEtat, icone, demanderReinitialisation } from "./commun.js";
+import { api, echapper, toast, surEtat, icone, journal, demanderReinitialisation } from "./commun.js";
 
 const app = document.getElementById("app");
 const ETAPES = ["Ton CV", "Tes lettres", "LinkedIn", "Analyse", "Entretien", "Ton profil"];
@@ -69,13 +69,6 @@ function vueDepot() {
   }
 }
 
-function journal(tache) {
-  if (!tache) return "";
-  const lignes = tache.progression || [];
-  if (!lignes.length) return "";
-  return `<ul class="journal">${lignes.slice(-6).map(l => `<li>${echapper(l.msg)}</li>`).join("")}</ul>`;
-}
-
 function vueAttente(titre, texte, tache, etat) {
   const absent = !etat.claude?.ecoute && !etat.claude?.tache;
   app.innerHTML = `<div class="carte attente">
@@ -122,6 +115,35 @@ async function derniereTache(types) {
   return taches.filter(t => types.includes(t.type)).at(-1);
 }
 
+// Page d'accueil une fois le profil prêt : ce qu'il y a à faire aujourd'hui.
+let tableauAffiche = "";
+async function tableauDeBord(etat) {
+  const d = await api("/api/suivi");
+  const par = s => d.lignes.filter(l => l.statut === s);
+  const relances = par("envoyee").filter(l => l.relance_le && l.relance_le <= d.aujourdhui);
+  const actions = [
+    [par("pret"), "envoi", "à envoyer", "Le formulaire est rempli, il ne manque que ton clic.", "offres.html", "Envoyer"],
+    [relances, "horloge", "à relancer", "Plus de 10 jours sans réponse.", "suivi.html", "Relancer"],
+    [par("proposee"), "offres", "à découvrir", "Claude les a choisies pour toi.", "offres.html", "Voir"],
+  ].filter(([l]) => l.length);
+  const recherche = etat.dernieres?.chercher_offres;
+  const html = `<p class="surtitre">Aujourd'hui</p>
+    <h1>${actions.length ? "Voici ce qui t'attend" : "Tout est à jour"}</h1>
+    <p class="sous-titre">${actions.length ? "Dans l'ordre : ce qui te rapproche le plus d'un entretien." : "Aucune candidature en attente de ta part. C'est le bon moment pour chercher."}</p>
+    ${actions.map(([l, ic, quoi, aide, url, bouton], i) => `<div class="carte action"><span class="pastille-ic">${icone(ic)}</span>
+      <div><h2>${l.length} offre${l.length > 1 ? "s" : ""} ${quoi}</h2><p>${echapper(l.slice(0, 3).map(x => x.entreprise).join(", "))}${l.length > 3 ? "…" : ""} · ${aide}</p></div>
+      <a class="bouton ${i ? "" : "primaire"}" href="${url}">${bouton} ${icone("flecheDroite")}</a></div>`).join("")}
+    <div class="actions-centre"><a class="bouton ${actions.length ? "" : "primaire grand"}" href="offres.html">${icone("recherche")} Chercher des offres</a>
+      ${recherche?.resultat?.resume ? `<p class="sous-titre">Dernière recherche : ${echapper(recherche.resultat.resume)}</p>` : ""}
+      <div class="actions-secondaires">
+        <a class="bouton discret" href="profil.html">Ce que Claude sait de moi</a>
+        <button type="button" class="discret" id="refaire" title="Garde ton profil et te pose quelques questions sur ce qui a changé">Mettre à jour mon entretien</button>
+        <button type="button" class="discret texte-danger" id="zero" title="Efface ton profil et tes réponses, garde ton suivi">Repartir de zéro</button>
+      </div></div>
+    ${CHECKLIST.every(([id]) => cocheChecklist(id)) ? "" : checklist()}`;
+  if (html !== tableauAffiche || derniereEtape !== "pret") app.innerHTML = tableauAffiche = html;
+}
+
 async function rendre(etat) {
   const e = etat.etape;
   const ratee = etat.dernieres?.analyser_profil;
@@ -148,17 +170,7 @@ async function rendre(etat) {
     vueAttente("Claude crée ton profil…", "Il croise tes réponses avec ton CV et tes lettres pour écrire ton profil, tes critères et ton guide de style. S'il lui manque quelque chose, il te reposera 2 ou 3 questions.", t, etat);
   } else if (e === "pret") {
     rendreEtapes(6);
-    if (derniereEtape !== "pret") {
-      app.innerHTML = `<div class="carte attente"><div class="medaille">${icone("cocheRond")}</div><h1>Ton profil est prêt</h1>
-        <p class="sous-titre" style="margin-bottom:var(--e4)">Claude sait qui tu es et ce que tu cherches. Tu peux relire ce qu'il a écrit, et lui demander de corriger ce qui ne va pas :</p>
-        <div class="fichiers-profil"><code>profil.md</code><code>criteres.md</code><code>style_LM.md</code><code>infos.md</code></div>
-        <div class="actions-centre"><a class="bouton primaire grand" href="offres.html">${icone("recherche")} Chercher des offres</a>
-        <div class="actions-secondaires">
-          <button type="button" class="discret" id="refaire" title="Garde ton profil et te pose quelques questions sur ce qui a changé">Mettre à jour mon entretien</button>
-          <button type="button" class="discret texte-danger" id="zero" title="Efface ton profil et tes réponses, garde ton suivi">Repartir de zéro</button>
-        </div></div></div>
-        ${checklist()}`;
-    }
+    await tableauDeBord(etat);
   }
   derniereEtape = e;
 }

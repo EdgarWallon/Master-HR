@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ce que Claude sait de moi — Master-HR</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script>try{var t=localStorage.getItem("mhr-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+  <header class="barre" id="barre" data-actif="profil"></header>
+  <main class="accueil">
+    <p><a href="index.html">← Retour à mon tableau de bord</a></p>
+    <h1>Ce que Claude sait de moi</h1>
+    <p class="sous-titre">Claude s'appuie sur ces quatre fiches pour chercher et écrire. Une erreur ? Corrige-la ici : l'ancienne version est gardée.</p>
+    <div class="onglets" id="onglets" role="tablist"></div>
+    <div class="carte">
+      <div class="md" id="lecture"></div>
+      <textarea id="edition" class="edition" hidden aria-label="Contenu de la fiche"></textarea>
+      <div class="nav-etapes">
+        <button type="button" class="discret" id="annuler" hidden>Annuler</button>
+        <span></span>
+        <button type="button" id="modifier">Modifier</button>
+        <button type="button" class="primaire" id="enregistrer" hidden>Enregistrer</button>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="profil.js"></script>
+</body>
+</html>

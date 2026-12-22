@@ -9,6 +9,8 @@ let reponses = {};
 let etat = {};
 let minuteur = null;
 let enAttente = {};
+let etape = 0;          // thème affiché
+let toutVoir = false;
 
 const $q = id => app.querySelector(`.question[data-id="${CSS.escape(id)}"]`);
 
@@ -50,9 +52,30 @@ function majVisibilite() {
     const el = $q(q.id);
     if (el) el.hidden = !visible(q);
   }
-  document.querySelectorAll(".theme").forEach(el => {
-    el.hidden = !el.querySelector(".question:not([hidden])");
-  });
+  majEtapes();
+}
+
+// Un thème à la fois (sauf « Tout voir ») ; un thème sans question visible est sauté.
+const themesUtiles = () => [...app.querySelectorAll(".theme")].filter(el => el.querySelector(".question:not([hidden])"));
+function majEtapes() {
+  const utiles = themesUtiles();
+  etape = Math.max(0, Math.min(etape, utiles.length - 1));
+  app.querySelectorAll(".theme").forEach(el => { el.hidden = !utiles.includes(el) || (!toutVoir && el !== utiles[etape]); });
+  const nav = document.getElementById("nav-theme");
+  if (!nav) return;
+  nav.querySelector("#compte-etape").textContent = toutVoir ? "" : `Étape ${etape + 1} sur ${utiles.length}`;
+  nav.querySelector("#prec").hidden = toutVoir || etape === 0;
+  nav.querySelector("#suiv").hidden = toutVoir || etape >= utiles.length - 1;
+  // un seul bouton principal : « J'ai terminé » ne ressort qu'à la dernière étape
+  document.getElementById("terminer")?.classList.toggle("primaire", toutVoir || etape >= utiles.length - 1);
+  nav.querySelector("#tout").textContent = toutVoir ? "Une étape à la fois" : "Tout voir";
+}
+function allerA(i) {
+  etape = i;
+  majEtapes();
+  const titre = themesUtiles()[etape]?.querySelector("h2");
+  if (titre) { titre.tabIndex = -1; titre.focus({ preventScroll: true }); }
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function majEtatQuestion(q) {
@@ -196,7 +219,12 @@ function rendre() {
       </section>`;
     }
   }
-  html += `<div class="pied-entretien">
+  html += `<div class="nav-theme" id="nav-theme">
+      <button type="button" id="prec">${icone("flecheGauche")} Précédent</button>
+      <span id="compte-etape"></span>
+      <button type="button" class="discret" id="tout"></button>
+      <button type="button" class="primaire" id="suiv">Suivant ${icone("flecheDroite")}</button>
+    </div><div class="pied-entretien">
       <span class="etat"><span id="compte-global"></span> · <span id="etat-sauvegarde">Tout est enregistré automatiquement.</span></span>
       <button id="zero" type="button" class="discret texte-danger" title="Efface ton profil et tes réponses, garde ton suivi">Repartir de zéro</button>
       <button id="terminer" type="button" class="primaire">${icone("coche")} ${termine ? "Terminé" : "J'ai terminé"}</button>
@@ -256,6 +284,9 @@ app.addEventListener("click", async ev => {
     deplacer(b.closest(".classement"), i, d.monter !== undefined ? i - 1 : i + 1);
     return;
   }
+  if (b.id === "prec") { allerA(etape - 1); return; }
+  if (b.id === "suiv") { allerA(etape + 1); return; }
+  if (b.id === "tout") { toutVoir = !toutVoir; majEtapes(); return; }
   if (b.id === "terminer") {
     const vides = toutesLesQuestions().filter(q => compte(q) && valeurVide(reponses[q.id])).length;
     if (vides && !confirm(`Il reste ${vides} question(s) sans réponse. Terminer quand même ? (Tu pourras compléter plus tard.)`)) return;

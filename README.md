@@ -74,6 +74,11 @@ qu'il reste à faire (case à cocher, CAPTCHA…). Tu relis, tu cliques sur *Env
 **⑤ Suivi.** La page *Suivi* liste toutes tes candidatures, avec les relances à faire et le
 détail de chacune (offre, réponses, lettre). Tu y notes un entretien obtenu ou un refus.
 
+Une fois ton profil prêt, l'accueil montre ce qui t'attend aujourd'hui (à envoyer, à relancer,
+à découvrir). Tu peux aussi coller l'adresse d'une offre que tu as repérée, relire et corriger
+tes fiches, et demander à Claude d'écrire une relance. Après *Postuler* ou *Passer*, tu as
+quelques secondes pour *Annuler*.
+
 Tu peux aussi parler à Claude directement dans le terminal : « Trouve-moi 2 offres en fintech »,
 « La lettre pour Fluxo est trop formelle », « Plus jamais de postes dans l'audit »…
 
