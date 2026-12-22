@@ -283,7 +283,7 @@ function pastilleClaude(e) {
     aide = "Claude est à l'écoute : ce que tu demandes ici lui arrive tout de suite.";
   } else {
     cls = "absent"; court = "Claude n'écoute pas";
-    aide = "Relance Master-HR (icône <strong>Master-HR</strong> du Bureau, ou la commande d'installation) et laisse le terminal ouvert pendant qu'il travaille.";
+    aide = "Regarde la fenêtre de texte de Master-HR : Claude attend peut-être ta réponse. Sinon, relance Master-HR (icône <strong>Master-HR</strong> du Bureau, ou la commande d'installation) et laisse le terminal ouvert pendant qu'il travaille.";
   }
   if (window.Notification?.permission === "default") aide += `<br><button type="button" class="discret" data-notifier>Me prévenir quand c'est prêt</button>`;
   return `<details class="claude-etat"><summary class="claude ${cls}"><i aria-hidden="true"></i><span class="claude-txt">${court}</span></summary>

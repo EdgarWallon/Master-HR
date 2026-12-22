@@ -16,6 +16,29 @@
     "deny": [
       "Bash(git add -f:*)",
       "Bash(git commit --no-verify:*)"
+    ],
+    "allow": [
+      "Bash(python app/outils/attendre.py)",
+      "Bash(python app/outils/tache.py:*)",
+      "Bash(python app/outils/suivi.py:*)",
+      "Bash(python app/outils/sources.py:*)",
+      "Bash(python app/outils/scanner_ats.py:*)",
+      "Bash(python app/outils/generer_lm.py:*)",
+      "Bash(python app/outils/lire_docx.py:*)",
+      "Bash(python3 app/outils/attendre.py)",
+      "Bash(python3 app/outils/tache.py:*)",
+      "Bash(python3 app/outils/suivi.py:*)",
+      "Bash(python3 app/outils/sources.py:*)",
+      "Bash(python3 app/outils/scanner_ats.py:*)",
+      "Bash(python3 app/outils/generer_lm.py:*)",
+      "Bash(python3 app/outils/lire_docx.py:*)",
+      "Bash(py app/outils/attendre.py)",
+      "Bash(py app/outils/tache.py:*)",
+      "Bash(py app/outils/suivi.py:*)",
+      "Bash(py app/outils/sources.py:*)",
+      "Bash(py app/outils/scanner_ats.py:*)",
+      "Bash(py app/outils/generer_lm.py:*)",
+      "Bash(py app/outils/lire_docx.py:*)"
     ]
   }
 }

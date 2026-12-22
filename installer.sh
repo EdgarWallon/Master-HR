@@ -63,7 +63,13 @@ export PATH="$(dirname "$PY"):\$HOME/.local/bin:\$PATH"
 cd "$DOSSIER" || exit 1
 git pull -q --ff-only 2>/dev/null || true
 clear
-echo "Master-HR démarre : le site s'ouvre sur http://localhost:8765. Laisse cette fenêtre ouverte."
+# Contexte d'un million de tokens avant que Claude ne résume la conversation.
+export CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000
+python3 app/outils/demarrer.py --ouvrir </dev/null && export MHR_SITE_OUVERT=1
+echo
+echo "  Tout se passe dans Chrome. Laisse cette fenêtre ouverte (tu peux la réduire)."
+echo "  La première fois seulement : si elle te pose une question, réponds Yes avec Entrée."
+echo
 exec claude --chrome "C'est parti"
 EOF
   chmod +x "$ICONE"
@@ -109,11 +115,12 @@ principal() {
   cd "$DOSSIER"
   if mac; then
     creer_icone
-    note "Master-HR s'ouvre dans une nouvelle fenêtre. Les fois suivantes : double-clic sur"
-    note "l'icône « Master-HR » de ton Bureau. Tu peux fermer cette fenêtre-ci."
+    printf '\n  \033[1mPour relancer Master-HR : double-clique sur l’icône « Master-HR » de ton Bureau.\033[0m\n\n'
+    note "Je l'ouvre maintenant pour toi. Tu peux fermer cette fenêtre-ci."
     open "$ICONE"
   else
     note "Laisse ce terminal ouvert : le site s'ouvre sur http://localhost:8765."
+    export CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000
     exec claude --chrome "C'est parti" </dev/tty
   fi
 }

@@ -26,8 +26,8 @@ irm https://raw.githubusercontent.com/EdgarWallon/Master-HR/main/installer.ps1 |
 ```
 
 C'est tout : ce qui manque s'installe tout seul, puis le site s'ouvre dans ton navigateur.
-**Les fois suivantes**, double-clique sur l'icône **Master-HR** de ton Bureau. Une fenêtre
-de texte reste ouverte pendant que Claude travaille : ne la ferme pas.
+**Les fois suivantes : double-clique sur l'icône « Master-HR » de ton Bureau.** Le site s'ouvre
+dans Chrome. Une fenêtre de texte s'ouvre aussi : c'est Claude qui travaille, laisse-la ouverte.
 
 **Il te faut** un abonnement Claude (Pro ou Max) et
 [Google Chrome](https://www.google.com/chrome/) avec l'extension
