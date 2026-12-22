@@ -168,6 +168,12 @@ seuls le CV, les lettres, le LinkedIn et le suivi (candidatures passées) resten
    - Ne pas demander : si le profil WTTJ est rempli (c'est dans la checklist du site), les
      réalisations chiffrées (seulement en série 2 si une lettre en a vraiment besoin), le préavis
      (le demander au moment d'un formulaire qui l'exige).
+   - **`recruteur`** (à la racine du JSON) : qui mène l'entretien sur le site, d'après le profil.
+     `finance` (Dominique : finance, comptabilité, audit, conseil, métiers de chiffres), `tech`
+     (Samir : tech, data, produit, opérations), `creatif` (Camille : création, communication,
+     marketing, commerce, RH, et tout profil qui ne rentre pas dans les deux autres). Écrire les
+     libellés dans son ton : Dominique directe et précise, Samir concret, Camille chaleureuse.
+     La personne peut en changer sur le site.
    - **Questions qui creusent**, comme un bon recruteur : partir d'un fait précis du CV plutôt que
      d'une question générale (« Tu as passé la clôture de 10 à 6 jours : qu'est-ce qui a été ton
      idée à toi ? »), et repérer les zones floues (trou, changement rapide, contradiction entre CV,

@@ -55,6 +55,10 @@ Etape "Optionnel : lettres en Word / PDF"
 & python -m pip install --quiet --disable-pip-version-check -r (Join-Path $Dossier "app\requirements.txt") 2>$null
 if ($LASTEXITCODE -eq 0) { Write-Host "ok" } else { Write-Host "ignoré (les lettres resteront en texte)" }
 
+Etape "Optionnel : la voix du recruteur (~75 Mo, une seule fois)"
+if (Test-Path (Join-Path $Dossier "mes_donnees\voix\fr_FR-upmc-medium.onnx")) { Write-Host "ok" }
+else { & python (Join-Path $Dossier "app\outils\voix.py") installer }
+
 Etape "Raccourci sur le Bureau"
 try {
     $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "Master-HR.lnk"))

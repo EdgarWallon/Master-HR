@@ -635,3 +635,40 @@ button.vignette em { font-style: normal; font-size: var(--t-xs); color: var(--al
 .barre-stat i { height: 8px; border-radius: 9px; background: var(--accent); }
 .barre-stat b { text-align: right; }
 @media (max-width: 640px) { .carte.action { flex-wrap: wrap; } .carte.action .bouton { width: 100%; } }
+
+/* ---------- 22. Entretien avec un recruteur ---------- */
+.choix-recruteur { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--e3); margin-bottom: var(--e5); }
+button.fiche-recruteur { flex-direction: column; border-radius: var(--r-l); padding: var(--e4) var(--e3); border: 2px solid var(--ligne); text-align: center; justify-content: flex-start; }
+.fiche-recruteur svg { width: 112px; height: 112px; }
+.fiche-recruteur span { font-weight: 400; color: var(--doux); }
+.fiche-recruteur em { font-style: normal; font-size: var(--t-xs); color: var(--accent-texte); background: var(--accent-doux); border-radius: var(--r-pill); padding: 2px 10px; }
+button.fiche-recruteur.actif { border-color: var(--accent); }
+.salon { background: var(--carte); border: 1px solid var(--ligne); border-radius: var(--r-xl); box-shadow: var(--ombre); }
+.salon-haut, .salon-bas { display: flex; align-items: center; gap: var(--e3); padding: var(--e3) var(--e4); flex-wrap: wrap; }
+.salon-haut .salon-compte { flex: 1; color: var(--doux); font-size: var(--t-s); }
+.salon .progression { margin: 0; }
+.salon-bas { border-top: 1px solid var(--ligne); justify-content: space-between; }
+.salon-bas .etat { color: var(--doux); font-size: var(--t-xs); }
+.salon-corps { display: grid; grid-template-columns: 210px 1fr; }
+.salon-perso { text-align: center; padding: var(--e5) var(--e3); border-right: 1px solid var(--ligne); }
+.halo { width: 156px; height: 156px; margin: 0 auto var(--e3); padding: 8px; border-radius: 50%; background: var(--accent-doux); transition: box-shadow var(--transition); }
+.halo svg { width: 140px; height: 140px; }
+.onde { display: flex; justify-content: center; align-items: center; gap: 3px; height: 28px; }
+.onde i { width: 4px; height: 4px; border-radius: 4px; background: var(--accent); }
+.salon.parle .halo { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 14%, transparent); }
+.salon.parle .onde i { animation: onde .7s ease-in-out infinite alternate; }
+.salon.parle .onde i:nth-child(2n) { animation-delay: .2s; }
+.salon.parle .onde i:nth-child(3n) { animation-delay: .4s; }
+.salon.parle .bouche { transform-origin: 100px 122px; animation: bouche .28s ease-in-out infinite alternate; }
+@keyframes onde { to { height: 26px; } }
+@keyframes bouche { to { transform: scaleY(1.7); } }
+.salon-fil { padding: var(--e4); min-width: 0; display: flex; flex-direction: column; gap: var(--e2); }
+.bulle { margin: 0; padding: var(--e2) var(--e4); border-radius: var(--r-l); max-width: 85%; }
+.bulle.lui { background: var(--surface-2); align-self: flex-start; border-bottom-left-radius: 4px; }
+.bulle.moi { background: var(--accent-doux); align-self: flex-end; border-bottom-right-radius: 4px; }
+.question-courante { border: 2px solid var(--accent); border-radius: var(--r-l); padding: var(--e4) var(--e4) 0; margin-top: var(--e2); }
+.dictee { color: var(--doux); font-size: var(--t-s); margin: 0; }
+@media (max-width: 720px) {
+  .choix-recruteur, .salon-corps { grid-template-columns: 1fr; }
+  .salon-perso { border-right: 0; border-bottom: 1px solid var(--ligne); }
+}

@@ -55,7 +55,9 @@ Dans les deux cas, Master-HR se met à jour puis tout se relance.
 **① Démarrage.** Sur le site, tu glisses ton CV, puis 2 à 5 lettres de motivation que tu as
 écrites (Claude y apprend ton style), et tu colles le lien de ton LinkedIn.
 
-**② Entretien.** Claude lit tout, puis te pose des questions faites pour toi : ce que tu
+**② Entretien.** Un recruteur choisi selon ton profil (Camille, Dominique ou Samir) te pose les
+questions à voix haute, une par une ; tu peux aussi remplir un simple formulaire. Tu réponds au
+clavier, ou avec la dictée de ton ordinateur. Claude lit tout, puis te pose des questions faites pour toi : ce que tu
 cherches, ton salaire minimum, tes secteurs, tes réalisations… Tu réponds à ton rythme.
 Il en tire ton profil, tes critères et ton guide d'écriture.
 
@@ -149,5 +151,9 @@ Tout se fait depuis le site : tu n'as normalement jamais besoin d'ouvrir ces dos
 - `.githooks/pre-commit` : bloque tout commit de données personnelles.
 
 </details>
+
+La voix des recruteurs est produite sur ton ordinateur par [Piper](https://github.com/OHF-Voice/piper1-gpl)
+(GPL-3.0), avec la voix [`fr_FR-upmc-medium`](https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/upmc/medium)
+(corpus UPMC Jessica et Pierre, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)).
 
 Licence [MIT](LICENSE). Contributions bienvenues (code et astuces génériques, jamais de données personnelles).

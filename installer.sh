@@ -26,6 +26,9 @@ etape "Optionnel : lettres en Word / PDF"
 "$PY" -m pip install --quiet --disable-pip-version-check -r "$DOSSIER/app/requirements.txt" 2>/dev/null \
   && echo ok || echo "ignoré (les lettres resteront en texte)"
 
+etape "Optionnel : la voix du recruteur (~75 Mo, une seule fois)"
+if [ -f "$DOSSIER/mes_donnees/voix/fr_FR-upmc-medium.onnx" ]; then echo ok; else "$PY" "$DOSSIER/app/outils/voix.py" installer || true; fi
+
 etape "Chrome et l'extension Claude"
 "$PY" "$DOSSIER/app/outils/verifier_chrome.py" </dev/tty || true
 
