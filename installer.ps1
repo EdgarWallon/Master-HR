@@ -63,7 +63,7 @@ Etape "Raccourci sur le Bureau"
 try {
     $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "Master-HR.lnk"))
     $lnk.TargetPath = "powershell.exe"
-    $lnk.Arguments = "-NoExit -ExecutionPolicy Bypass -Command `"Set-Location -LiteralPath '$Dossier'; git pull --ff-only; python app\outils\verifier_chrome.py; claude --chrome 'C''est parti'`""
+    $lnk.Arguments = "-NoExit -ExecutionPolicy Bypass -Command `"Set-Location -LiteralPath '$Dossier'; git pull --ff-only; python app\outils\verifier_chrome.py; `$env:CLAUDE_CODE_AUTO_COMPACT_WINDOW='1000000'; python app\outils\demarrer.py --ouvrir; `$env:MHR_SITE_OUVERT='1'; claude --chrome 'C''est parti'`""
     $lnk.WorkingDirectory = $Dossier
     $lnk.Description = "Lancer Master-HR"
     $lnk.Save()
@@ -77,4 +77,5 @@ Etape "Lancement"
 Write-Host "Claude démarre et ouvre le site http://localhost:8765 dans ton navigateur."
 Write-Host "Laisse cette fenêtre ouverte : c'est elle qui travaille. (Première fois : connecte-toi à ton compte Claude.)"
 Set-Location $Dossier
+$env:CLAUDE_CODE_AUTO_COMPACT_WINDOW = "1000000"
 claude --chrome "C'est parti"

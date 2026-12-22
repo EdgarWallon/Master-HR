@@ -4,19 +4,22 @@ voir .claude/settings.json). Démarre le site local s'il ne tourne pas, ouvre le
 et rappelle à Claude de se mettre à l'écoute du site.
 
 À la main :  python app/outils/demarrer.py
+L'icône du Bureau lance `demarrer.py --ouvrir` avant Claude : le site s'affiche tout de suite
+dans Chrome, sans attendre que Claude soit prêt.
 """
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import time
 import urllib.request
-import webbrowser
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import commun  # noqa: E402
+import verifier_chrome  # noqa: E402
 
 PORT = 8765
 URL = f"http://localhost:{PORT}"
@@ -97,7 +100,23 @@ def reparer_raccourci() -> None:
         pass
 
 
+def afficher_le_site() -> None:
+    verifier_chrome.ouvrir_dans_chrome(URL, verifier_chrome.executable_chrome())
+
+
+def nouvelle_session() -> bool:
+    """Le hook reçoit du JSON : on n'ouvre pas un onglet à chaque reprise ou résumé de session."""
+    if sys.stdin is None or sys.stdin.isatty():
+        return True
+    try:
+        return json.load(sys.stdin).get("source", "startup") == "startup"
+    except (ValueError, OSError, AttributeError):
+        return True
+
+
 def main() -> None:
+    depuis_icone = "--ouvrir" in sys.argv[1:]
+    ouvrir = depuis_icone or (not os.environ.get("MHR_SITE_OUVERT") and nouvelle_session())
     activer_hook_git()
     etat = etat_site()
     relance, perime = False, False
@@ -118,8 +137,13 @@ def main() -> None:
             time.sleep(0.2)
             if site_actif():
                 break
-        if site_actif() and not relance:
-            webbrowser.open(URL)
+    # à chaque lancement, même si le site tournait déjà ou vient d'être mis à jour
+    if ouvrir and site_actif():
+        afficher_le_site()
+    if depuis_icone:
+        print(f"Le site est ouvert : {URL}" if site_actif()
+              else "Le site n'a pas démarré. Détails : mes_donnees/etat/serveur.log")
+        return
     alerte = (
         "ATTENTION : le serveur du site a été lancé avant une mise à jour du code et n'a pas pu "
         "être arrêté automatiquement. Arrête le processus qui écoute sur le port 8765 (c'est "
@@ -130,7 +154,7 @@ def main() -> None:
                    + ") ont été rangées automatiquement dans mes_donnees/. Le dire en une phrase à la personne. ")
     contexte = alerte + (
         f"Master-HR : le site local tourne sur {URL} "
-        f"({'déjà ouvert' if deja else 'relancé avec le nouveau code' if relance else 'ouvert dans le navigateur de la personne'}). "
+        f"({'relancé avec le nouveau code' if relance else 'déjà lancé' if deja else 'lancé à l’instant'}). "
         "À ton tout premier message de cette session, AVANT de répondre : lance "
         "`python app/outils/attendre.py` EN ARRIÈRE-PLAN (run_in_background), pour recevoir les "
         "demandes faites depuis le site. Quand il se termine, traite la tâche qu'il affiche "
