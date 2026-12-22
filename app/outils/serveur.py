@@ -39,6 +39,7 @@ REPONSES = SETUP / "reponses.json"
 FICHIERS_PERSO = commun.FICHIERS_PROFIL
 TAILLE_MAX_JSON = 2_000_000
 TAILLE_MAX_FICHIER = 15_000_000
+DELAI_ANNULATION = 8  # secondes avant que Claude prenne une candidature demandée
 DEMARRE = time.time()  # le hook compare à la date des scripts pour relancer un serveur périmé
 EXTENSIONS = {".pdf", ".docx", ".doc", ".odt", ".txt", ".md", ".rtf"}
 
@@ -147,6 +148,8 @@ class Handler(BaseHTTPRequestHandler):
                 "config_faite": all((commun.DONNEES / f).is_file() for f in FICHIERS_PERSO),
                 "entretien_termine": bool(lire_json(REPONSES, {}).get("terminee")),
                 "nb_candidatures": len(commun.lire_suivi()),
+                # dernière tâche de chaque type : bilan ou erreur à montrer sur le site
+                "dernieres": {t["type"]: t for t in taches},
             })
         if chemin == "/api/dossier":
             return self._json(commun.fichiers_dossier())
@@ -237,6 +240,27 @@ class Handler(BaseHTTPRequestHandler):
         return self._json({"ok": True, "archive": archive.relative_to(ROOT).as_posix(),
                            "offres_retirees": len(retirees), "tache": tache})
 
+    def _annuler_decision(self, cid):
+        """« Annuler » juste après Postuler ou Passer : l'offre revient dans le paquet."""
+        carte = commun.lire_cartes().get(cid)
+        ligne = next((r for r in commun.lire_suivi() if r["id"] == cid), None)
+        if not carte or not ligne:
+            raise KeyError("Offre inconnue")
+        if ligne["statut"] == "a_preparer":
+            prep = [t for t in commun.lire_taches()
+                    if t["type"] == "preparer_candidature" and t["params"].get("id") == cid]
+            if prep and prep[-1]["statut"] != "en_attente":
+                return self._erreur(409, "Claude a déjà commencé à préparer cette candidature")
+            if prep:
+                commun.annuler_tache(prep[-1]["id"])
+        elif not (ligne["statut"] == "ecartee" and ligne["raison"].startswith("Passée par toi")):
+            return self._erreur(409, "Rien à annuler pour cette offre")
+        pourquoi = carte.get("pourquoi", "")
+        if isinstance(pourquoi, list):
+            pourquoi = " ; ".join(map(str, pourquoi))
+        commun.changer_statut(cid, "proposee", raison=str(pourquoi)[:200])
+        return self._json({"ok": True})
+
     def do_POST(self):
         if not self._hote_ok():
             return self._erreur(HTTPStatus.FORBIDDEN, "Hôte non autorisé")
@@ -311,7 +335,17 @@ class Handler(BaseHTTPRequestHandler):
             if cid not in commun.lire_cartes():
                 raise KeyError("Offre inconnue")
             commun.changer_statut(cid, "a_preparer")
-            return self._json({"ok": True, "tache": commun.creer_tache("preparer_candidature", {"id": cid})})
+            return self._json({"ok": True, "tache": commun.creer_tache("preparer_candidature", {"id": cid}, delai=DELAI_ANNULATION)})
+
+        if chemin == "/api/carte/annuler":
+            return self._annuler_decision(str(data.get("id", "")))
+
+        if chemin == "/api/tache/annuler":
+            t = commun.annuler_tache(str(data.get("id", "")))
+            cid = t["params"].get("id")
+            if t["type"] == "preparer_candidature" and cid in commun.lire_cartes():
+                commun.changer_statut(cid, "proposee")
+            return self._json({"ok": True})
 
         if chemin == "/api/carte/reessayer":
             cid = str(data.get("id", ""))

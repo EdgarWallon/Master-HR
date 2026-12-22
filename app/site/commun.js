@@ -90,13 +90,19 @@ export function markdown(src) {
 }
 
 let minuteurToast;
-export function toast(msg) {
+export function toast(msg, { action, faire, duree = 2600 } = {}) {
   let t = document.querySelector(".toast");
   if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.append(t); }
   t.textContent = msg;
+  if (action) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = action;
+    b.addEventListener("click", () => { t.classList.remove("visible"); faire(); });
+    t.append(b);
+  }
   t.classList.add("visible");
   clearTimeout(minuteurToast);
-  minuteurToast = setTimeout(() => t.classList.remove("visible"), 2200);
+  minuteurToast = setTimeout(() => t.classList.remove("visible"), duree);
 }
 
 export const LIBELLES_STATUT = {
@@ -241,7 +247,8 @@ function pastilleClaude(e) {
   } else if (c.tache) {
     const der = c.tache.progression?.at(-1)?.msg;
     cls = "travaille"; court = "Claude travaille";
-    aide = `<strong>${echapper(c.tache.titre)}</strong>${der ? `<br>${echapper(der)}` : ""}${c.file ? `<br><small>+${c.file} demande${c.file > 1 ? "s" : ""} en attente</small>` : ""}`;
+    aide = `<strong>${echapper(c.tache.titre)}</strong>${der ? `<br>${echapper(der)}` : ""}${c.file ? `<br><small>+${c.file} demande${c.file > 1 ? "s" : ""} en attente</small>` : ""}
+      <br><button type="button" class="discret" data-annuler-tache="${echapper(c.tache.id)}">Arrêter cette demande</button>`;
     if (der) court += `<span class="claude-detail"> · ${echapper(der)}</span>`;
   } else if (c.ecoute) {
     cls = "ok"; court = "Claude est prêt";
@@ -291,6 +298,12 @@ export function monterBarre() {
       majPastille(null);
     }
   };
+  barre.addEventListener("click", async ev => {
+    const b = ev.target.closest("[data-annuler-tache]");
+    if (!b || !confirm("Arrêter la demande en cours ?")) return;
+    try { await api("/api/tache/annuler", { id: b.dataset.annulerTache }); toast("Demande arrêtée"); }
+    catch (err) { toast(err.message); }
+  });
   tick();
   setInterval(tick, 2500);
 }

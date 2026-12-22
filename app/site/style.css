@@ -603,3 +603,8 @@ aside.detail .contenu { overflow-y: auto; padding: var(--e5) var(--e5) var(--e7)
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- 20. Annulation et bilans ---------- */
+.toast button { min-height: 30px; margin-left: var(--e3); padding: 3px 14px; }
+.toast.visible { pointer-events: auto; }
+.bandeau.bilan { margin: var(--e4) 0 0; }

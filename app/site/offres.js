@@ -120,16 +120,29 @@ function rendreRecherche() {
     zone.innerHTML = `<div class="attente" style="padding:var(--e5) 0 0"><div class="roue"></div><strong>Claude cherche…</strong>
       <ul class="journal">${(t.progression || []).slice(-5).map(l => `<li>${echapper(l.msg)}</li>`).join("") || "<li>Il démarre.</li>"}</ul></div>`;
   } else if (!etat?.claude?.ecoute && !t) {
-    zone.innerHTML = `<p class="bandeau" style="margin:var(--e4) 0 0">${icone("alerte")}<span>Claude n'est pas à l'écoute. Relance Master-HR (icône <strong>Master-HR</strong> du Bureau, ou la commande d'installation) et laisse le terminal ouvert.${enAttente ? " Ta demande est gardée en file d'attente." : ""}</span></p>`;
+    zone.innerHTML = `<p class="bandeau" style="margin:var(--e4) 0 0">${icone("alerte")}<span>Claude n'est pas à l'écoute. Relance Master-HR (icône <strong>Master-HR</strong> du Bureau, ou la commande d'installation) et laisse le terminal ouvert.${enAttente ? " Ta demande est gardée en file d'attente." : ""}</span></p>` + bilanRecherche(etat?.dernieres?.chercher_offres);
   } else {
-    zone.innerHTML = "";
+    zone.innerHTML = bilanRecherche(etat?.dernieres?.chercher_offres);
   }
   $("lancer").disabled = !config || t?.type === "chercher_offres";
 }
 
 
+function bilanRecherche(t) {
+  if (t?.statut === "erreur") {
+    return `<p class="bandeau bilan">${icone("alerte")}<span><strong>La dernière recherche n'a pas abouti.</strong> ${echapper(t.progression?.at(-1)?.msg || "")}</span></p>`;
+  }
+  if (t?.statut === "terminee" && t.resultat?.resume) {
+    return `<p class="bandeau ok bilan">${icone("cocheRond")}<span><strong>Dernière recherche :</strong> ${echapper(t.resultat.resume)}</span></p>`;
+  }
+  return "";
+}
+
 // ---------- décisions ----------
+let occupe = false;
 async function decider(id, postuler, raison = "") {
+  if (occupe) return;
+  occupe = true;
   const el = document.querySelector(`.carte-offre[data-id="${CSS.escape(id)}"]`);
   if (el) {
     el.style.transition = "transform .3s ease, opacity .3s";
@@ -137,19 +150,25 @@ async function decider(id, postuler, raison = "") {
     el.style.opacity = "0";
   }
   try {
-    if (postuler) {
-      await api("/api/carte/postuler", { id });
-      toast("C'est parti : Claude prépare ta candidature");
-    } else {
-      await api("/api/carte/passer", { id, raison });
-    }
+    await api(postuler ? "/api/carte/postuler" : "/api/carte/passer", { id, raison });
+    toast(postuler ? "C'est parti : Claude prépare ta candidature" : "Offre passée",
+      { action: "Annuler", duree: 7000, faire: () => annuler(id) });
     const c = cartes.find(x => x.id === id);
     if (c) c.statut = postuler ? "a_preparer" : "ecartee";
-    setTimeout(() => { rendrePaquet(); rendreListes(); }, 280);
+    setTimeout(() => { occupe = false; rendrePaquet(); rendreListes(); }, 280);
   } catch (err) {
+    occupe = false;
     toast(err.message);
     rendrePaquet();
   }
+}
+
+async function annuler(id) {
+  try {
+    await api("/api/carte/annuler", { id });
+    toast("L'offre est revenue");
+  } catch (err) { toast(err.message); }
+  signature = ""; charger();
 }
 
 function demanderRaison(id) {
@@ -221,11 +240,17 @@ document.addEventListener("click", async ev => {
   }
 });
 document.addEventListener("keydown", e => {
-  if ($("dlg-passer").open || e.target.matches("input, textarea, select")) return;
+  if ($("dlg-passer").open || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target !== document.body && !e.target.closest(".carte-offre")) return;
   const c = carteDuDessus();
   if (!c) return;
   if (e.key === "ArrowRight") decider(c.dataset.id, true);
   if (e.key === "ArrowLeft") demanderRaison(c.dataset.id);
+});
+
+// Entrée dans le champ libre = valider (sinon le navigateur déclenche « Annuler »)
+$("raison-libre").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); $("dlg-passer").close("ok"); }
 });
 
 $("form-recherche").addEventListener("submit", async e => {

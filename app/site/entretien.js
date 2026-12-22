@@ -85,9 +85,11 @@ async function sauver(extra = {}) {
     const r = await api("/api/reponses", { reponses: lot, ...extra });
     const e = document.getElementById("etat-sauvegarde");
     if (e) e.textContent = `Enregistré à ${new Date(r.maj).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
+    return true;
   } catch (err) {
     Object.assign(enAttente, lot);
     toast("Échec de l'enregistrement : " + err.message);
+    return false;
   }
 }
 
@@ -257,8 +259,7 @@ app.addEventListener("click", async ev => {
   if (b.id === "terminer") {
     const vides = toutesLesQuestions().filter(q => compte(q) && valeurVide(reponses[q.id])).length;
     if (vides && !confirm(`Il reste ${vides} question(s) sans réponse. Terminer quand même ? (Tu pourras compléter plus tard.)`)) return;
-    await sauver({ terminee: true });
-    location.href = "index.html";
+    if (await sauver({ terminee: true })) location.href = "index.html";
   }
   if (b.id === "zero") { demanderReinitialisation(); return; }
   if (b.id === "refaire") {

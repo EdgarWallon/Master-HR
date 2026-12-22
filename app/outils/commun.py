@@ -249,7 +249,8 @@ def lire_taches() -> list[dict]:
     return lire_json(TACHES, [])
 
 
-def creer_tache(type_: str, params: dict | None = None) -> dict:
+def creer_tache(type_: str, params: dict | None = None, delai: int = 0) -> dict:
+    """`delai` : secondes pendant lesquelles Claude ne prend pas la tâche (le temps d'annuler)."""
     if type_ not in TYPES_TACHES:
         raise ValueError(f"Type de tâche inconnu : {type_}")
     params = params or {}
@@ -262,9 +263,26 @@ def creer_tache(type_: str, params: dict | None = None) -> dict:
         t = {"id": uuid.uuid4().hex[:8], "type": type_, "titre": TYPES_TACHES[type_], "params": params,
              "statut": "en_attente", "cree": maintenant(), "maj": maintenant(), "progression": [],
              "resultat": None}
+        if delai:
+            t["pas_avant"] = time.time() + delai
         taches.append(t)
         ecrire_json(TACHES, taches[-200:])
         return t
+
+
+class TacheAnnulee(Exception):
+    pass
+
+
+def annuler_tache(id_: str) -> dict:
+    with verrou():
+        taches = lire_taches()
+        for t in taches:
+            if t["id"] == id_ and t["statut"] in ("en_attente", "en_cours", "annulee"):
+                t.update(statut="annulee", maj=maintenant())
+                ecrire_json(TACHES, taches)
+                return t
+    raise KeyError("Cette demande est déjà terminée")
 
 
 def maj_tache(id_: str, **champs) -> dict:
@@ -272,6 +290,8 @@ def maj_tache(id_: str, **champs) -> dict:
         taches = lire_taches()
         for t in taches:
             if t["id"] == id_:
+                if t["statut"] == "annulee":
+                    raise TacheAnnulee(f"Tâche {id_} annulée par la personne : arrête-la et relance attendre.py")
                 msg = champs.pop("message", None)
                 if msg:
                     t["progression"].append({"t": maintenant(), "msg": msg})
@@ -292,7 +312,7 @@ def prendre_tache() -> dict | None:
         if cible:
             cible["reprise"] = True
         else:
-            cible = next((t for t in taches if t["statut"] == "en_attente"), None)
+            cible = next((t for t in taches if t["statut"] == "en_attente" and t.get("pas_avant", 0) <= time.time()), None)
         if not cible:
             return None
         cible["statut"] = "en_cours"

@@ -29,8 +29,13 @@ function zone(type, titre, aide) {
     ${listeFichiers(type)}`;
 }
 
+let erreurTache = "";
 function vueDepot() {
   rendreEtapes(sousEtape);
+  queueMicrotask(() => {
+    if (erreurTache) app.insertAdjacentHTML("afterbegin",
+      `<p class="bandeau">${icone("alerte")}<span><strong>L'analyse n'a pas abouti.</strong> ${echapper(erreurTache)}</span></p>`);
+  });
   if (sousEtape === 0) {
     typeDepot = "cv";
     const ok = dossier.cv.length > 0;
@@ -119,6 +124,8 @@ async function derniereTache(types) {
 
 async function rendre(etat) {
   const e = etat.etape;
+  const ratee = etat.dernieres?.analyser_profil;
+  erreurTache = ratee?.statut === "erreur" ? ratee.progression?.at(-1)?.msg || "" : "";
   if (e === "depot" || e === "depot_fini") {
     if (derniereEtape !== e || sousEtape === null) {
       dossier = await api("/api/dossier");
