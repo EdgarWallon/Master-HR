@@ -1,5 +1,5 @@
 import { api, echapper, toast, icone, etatVide, demanderReinitialisation } from "./commun.js";
-import { RECRUTEURS, parler, seTaire } from "./recruteurs.js";
+import { RECRUTEURS } from "./recruteurs.js";
 
 // Format des questions : voir app/modeles/questions.exemple.json (champ _doc).
 const NSP = "__ne_sais_pas__";   // réponse « Je ne sais pas »
@@ -17,7 +17,6 @@ let toutVoir = false;
 const lire = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const garder = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 let mode = lire("mhr-entretien", "recruteur");   // ou « formulaire »
-let son = lire("mhr-son", "oui") === "oui";
 let choisi = lire("mhr-recruteur", "");
 let demarre = false;
 let tour = 0;
@@ -49,12 +48,6 @@ function resumeReponse(q) {
   return Array.isArray(v) ? v.join(", ") : `${v}${q.unite ? ` ${q.unite}` : ""}`;
 }
 
-function astuceDictee(groupe) {
-  if (!groupe.some(q => ["texte", "texte_long"].includes(q.type ?? "texte_long"))) return "";
-  const geste = /Mac/.test(navigator.platform) ? "deux fois sur la touche <kbd>Fn</kbd> (ou la touche micro)" : "<kbd>Windows</kbd> + <kbd>H</kbd>";
-  return `<p class="dictee">${icone("bulle")} Tu préfères parler ? Clique dans le champ, puis ${geste} : ton ordinateur écrit ce que tu dis.</p>`;
-}
-
 function choixRecruteur() {
   return `<div class="choix-recruteur">${Object.entries(RECRUTEURS).map(([cle, r]) => `
     <button type="button" data-recruteur="${cle}" class="fiche-recruteur${cle === cleRecruteur() ? " actif" : ""}" aria-pressed="${cle === cleRecruteur()}">
@@ -81,17 +74,14 @@ function rendreRecruteur() {
   app.innerHTML = `<div class="salon">
     <div class="salon-haut"><strong>Entretien avec ${r.nom}</strong>
       <span class="salon-compte">Question ${tour + 1} sur ${liste.length}</span>
-      <button type="button" class="discret" id="son" aria-pressed="${son}">${son ? "Couper la voix" : "Activer la voix"}</button>
       <button type="button" class="discret" data-mode="formulaire">Passer au formulaire</button></div>
     <div class="progression" aria-hidden="true"><div></div></div>
     <div class="salon-corps">
       <div class="salon-perso"><div class="halo">${r.image}</div><h2>${r.nom}</h2>
-        <div class="onde" aria-hidden="true">${"<i></i>".repeat(9)}</div>
-        <button type="button" class="discret" id="repeter">${icone("relancer")} Répéter</button></div>
+        </div>
       <div class="salon-fil">${passe}
         ${reaction ? `<p class="bulle lui">${echapper(reaction)}</p>` : tour === 0 ? `<p class="bulle lui">${echapper(accroche(r))}</p>` : ""}
-        <div class="question-courante" aria-live="polite">${groupe.map(champ).join("")}</div>
-        ${astuceDictee(groupe)}</div>
+        <div class="question-courante" aria-live="polite">${groupe.map(champ).join("")}</div></div>
     </div>
     <div class="salon-bas">
       <button type="button" id="avant" ${tour === 0 ? "disabled" : ""}>${icone("flecheGauche")} Précédent</button>
@@ -105,28 +95,16 @@ function rendreRecruteur() {
 
 const accroche = r => enRelance() ? "J'ai juste quelques précisions à te demander." : r.accroche;
 
-function direQuestion() {
-  if (!son || !demarre) return;
-  const groupe = tours()[tour];
-  if (!groupe) return;
-  const debut = tour === 0 && !reaction ? accroche(RECRUTEURS[cleRecruteur()]) : reaction;
-  const salon = () => app.querySelector(".salon");
-  parler(`${debut} ${groupe[0].label}`.trim(), cleRecruteur(),
-    { debut: () => salon()?.classList.add("parle"), fin: () => salon()?.classList.remove("parle") });
-}
-
 function allerAuTour(i) {
   const r = RECRUTEURS[cleRecruteur()];
   const repondu = !valeurVide(reponses[tours()[tour]?.[0]?.id]);
   reaction = i > tour && repondu ? r.reactions[tour % r.reactions.length] : "";
   tour = i;
   rendreRecruteur();
-  direQuestion();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function changerMode(nouveau) {
-  seTaire();
   mode = nouveau;
   garder("mhr-entretien", mode);
   demarre = false;
@@ -415,25 +393,16 @@ app.addEventListener("click", async ev => {
     demarre = true;
     const i = tours().findIndex(g => compte(g[0]) && valeurVide(reponses[g[0].id]));
     tour = Math.max(0, i);
-    rendreRecruteur(); direQuestion(); return;
+    rendreRecruteur(); return;
   }
   if (b.id === "apres") { allerAuTour(tour + 1); return; }
   if (b.id === "avant") { allerAuTour(tour - 1); return; }
-  if (b.id === "repeter") { son = true; garder("mhr-son", "oui"); direQuestion(); return; }
-  if (b.id === "son") {
-    son = !son; garder("mhr-son", son ? "oui" : "non");
-    b.textContent = son ? "Couper la voix" : "Activer la voix";
-    b.setAttribute("aria-pressed", son);
-    if (son) direQuestion(); else seTaire();
-    return;
-  }
   if (b.id === "prec") { allerA(etape - 1); return; }
   if (b.id === "suiv") { allerA(etape + 1); return; }
   if (b.id === "tout") { toutVoir = !toutVoir; majEtapes(); return; }
   if (b.id === "terminer") {
     const vides = aPoser().filter(q => compte(q) && valeurVide(reponses[q.id])).length;
     if (vides && !confirm(`Il reste ${vides} question(s) sans réponse. Terminer quand même ? (Tu pourras compléter plus tard.)`)) return;
-    seTaire();
     if (await sauver({ terminee: true })) location.href = "index.html";
   }
   if (b.id === "zero") { demanderReinitialisation(); return; }

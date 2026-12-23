@@ -1,4 +1,4 @@
-// Les trois recruteurs de l'entretien : personnages dessinés pour Master-HR, et leur voix.
+// Les trois recruteurs de l'entretien : personnages dessinés pour Master-HR.
 
 function dessin({ cle, fond, peau, derriere = "", devant, veste, col, barbe = "", accessoires = "", sourcil = "#3a2a20" }) {
   return `<svg viewBox="0 0 200 200" aria-hidden="true" focusable="false"><defs><clipPath id="rond-${cle}"><circle cx="100" cy="100" r="100"/></clipPath></defs>
@@ -43,32 +43,3 @@ export const RECRUTEURS = {
       devant: '<path d="M58 88c-6-36 12-56 42-56 32 0 48 18 42 56-4-14-8-22-14-28-18 8-42 8-56-2-7 8-11 17-14 30z" fill="#1f1a17"/>' }),
   },
 };
-
-// ---------- voix ----------
-let audio = null;
-export function seTaire() {
-  audio?.pause();
-  audio = null;
-  window.speechSynthesis?.cancel();
-}
-
-// Voix Piper du site si elle est installée, sinon une voix de l'ordinateur (jamais une voix en ligne).
-export async function parler(texte, cle, { debut, fin }) {
-  seTaire();
-  try {
-    const r = await fetch(`/api/voix?recruteur=${cle}&texte=${encodeURIComponent(texte.slice(0, 600))}`);
-    if (!r.ok) throw new Error("pas de voix");
-    const son = new Audio(URL.createObjectURL(await r.blob()));
-    audio = son;
-    son.onplay = debut;
-    son.onpause = son.onended = () => { fin(); URL.revokeObjectURL(son.src); };
-    await son.play();
-  } catch {
-    const voix = window.speechSynthesis?.getVoices().find(v => v.lang.startsWith("fr") && v.localService);
-    if (!voix) { fin(); return; }
-    const u = new SpeechSynthesisUtterance(texte);
-    u.voice = voix; u.lang = voix.lang;
-    u.onstart = debut; u.onend = u.onerror = fin;
-    window.speechSynthesis.speak(u);
-  }
-}

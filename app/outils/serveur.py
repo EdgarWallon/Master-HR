@@ -14,7 +14,6 @@ rien n'est accessible depuis le réseau, et aucune donnée ne sort de la machine
 from __future__ import annotations
 
 import argparse
-import contextlib
 import datetime as dt
 import json
 import mimetypes
@@ -32,7 +31,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import commun  # noqa: E402
 import questions  # noqa: E402
-import voix  # noqa: E402
 
 ROOT = commun.ROOT
 SITE = commun.APP / "site"
@@ -194,24 +192,6 @@ class Handler(BaseHTTPRequestHandler):
                 sortie.append({**c, "statut": ligne["statut"], "dossier": ligne["dossier"],
                                "notes": ligne["notes"], "preparation": prep[-1] if prep else None})
             return self._json(sortie)
-        if chemin == "/api/voix":
-            texte = (qs.get("texte") or [""])[0].strip()
-            if not texte or len(texte) > 600:
-                return self._erreur(400, "Texte vide ou trop long")
-            if not voix.disponible():
-                return self._erreur(404, "Voix non installée")
-            try:
-                son = voix.dire(texte, (qs.get("recruteur") or [""])[0])
-            except Exception as e:  # moteur abîmé : le site se rabat sur les voix de l'ordinateur
-                return self._erreur(500, f"Voix indisponible : {e}")
-            self.send_response(200)
-            self.send_header("Content-Type", "audio/wav")
-            self.send_header("Content-Length", str(len(son)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            with contextlib.suppress(ConnectionError):  # la page est passée à autre chose
-                self.wfile.write(son)
-            return None
         if chemin == "/api/profil":
             return self._json({f: lire_texte(commun.DONNEES / f) for f in [*FICHIERS_PERSO, questions.INFOS.name]})
         if chemin == "/api/candidature":

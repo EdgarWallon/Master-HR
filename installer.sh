@@ -110,13 +110,6 @@ principal() {
   # Facultatif : si ça échoue, Master-HR marche quand même.
   "$PY" -m pip install --quiet --disable-pip-version-check -r "$DOSSIER/app/requirements.txt" </dev/null >>"$JOURNAL" 2>&1 \
     && fait "Lettres en Word / PDF" || note "Les lettres resteront en texte."
-  if [ -f "$DOSSIER/mes_donnees/voix/fr_FR-upmc-medium.onnx" ]; then
-    fait "Voix du recruteur"
-  else
-    note "Téléchargement de la voix du recruteur (environ 75 Mo)…"
-    "$PY" "$DOSSIER/app/outils/voix.py" installer </dev/null >>"$JOURNAL" 2>&1 \
-      && fait "Voix du recruteur" || note "Sans la voix pour l'instant : l'entretien marche quand même."
-  fi
 
   titre "3/3  Chrome"
   "$PY" "$DOSSIER/app/outils/verifier_chrome.py" </dev/tty || true
