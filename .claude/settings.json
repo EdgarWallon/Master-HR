@@ -14,7 +14,6 @@
   },
   "permissions": {
     "deny": [
-      "Bash(git push:*)",
       "Bash(git add -f:*)",
       "Bash(git commit --no-verify:*)"
     ],
@@ -42,6 +41,9 @@
       "Bash(py app/outils/lire_docx.py:*)",
       "mcp__claude-in-chrome",
       "Edit(/mes_donnees/**)"
+    ],
+    "ask": [
+      "Bash(git push:*)"
     ]
   }
 }
